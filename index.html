@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>海龟汤 · 午夜悬疑档案</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:#07070a; --blood:#b51f36; --blood2:#e23b52; --bone:#e7dfd2;
+    --muted:#81766f; --cyan:#58d8c8; --nightmare:#b26cff;
+    --font-serif:"Songti SC","STSong","Noto Serif SC","SimSun","FangSong",Georgia,serif;
+    --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; min-height:100%; background:var(--bg); color:var(--bone); font-family:var(--font-sans); }
+  body {
+    overflow-x:hidden;
+    background:
+      radial-gradient(900px 600px at 50% 18%, rgba(125,18,34,.22), transparent 68%),
+      radial-gradient(700px 500px at 85% 80%, rgba(24,48,48,.18), transparent 70%),
+      radial-gradient(600px 500px at 10% 75%, rgba(70,15,24,.2), transparent 70%),
+      linear-gradient(180deg,#0e0b0f 0%,#08070a 55%,#050407 100%);
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.34;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0px,rgba(255,255,255,.025) 1px,transparent 1px,transparent 3px),
+      radial-gradient(1px 1px at 12% 18%,rgba(255,220,210,.35),transparent 100%),
+      radial-gradient(1px 1px at 76% 26%,rgba(255,220,210,.28),transparent 100%),
+      radial-gradient(1px 1px at 31% 72%,rgba(255,220,210,.22),transparent 100%),
+      radial-gradient(1px 1px at 88% 64%,rgba(255,220,210,.22),transparent 100%);
+  }
+  body::after {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.72) 100%),
+      linear-gradient(180deg,rgba(0,0,0,.28),transparent 18%,transparent 82%,rgba(0,0,0,.42));
+  }
+  #app { position:relative; z-index:1; min-height:100vh; }
+  .view { display:none; min-height:100vh; }
+  .view.active { display:block; }
+  button { font-family:inherit; cursor:pointer; border:none; outline:none; transition:transform .16s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease,color .2s ease; }
+  button:active { transform:scale(.985); }
+
+  /* 封面 */
+  #coverView { display:none; align-items:center; justify-content:center; padding:42px 18px 64px; }
+  #coverView.active { display:flex; }
+  .cover-inner { position:relative; width:100%; max-width:540px; text-align:center; display:flex; flex-direction:column; align-items:center; }
+  .cover-inner::before,.cover-inner::after { content:""; position:absolute; width:110px; height:110px; pointer-events:none; opacity:.22; }
+  .cover-inner::before { top:-18px; left:-22px; background:radial-gradient(circle at 0 0,transparent 48%,rgba(231,223,210,.5) 49%,transparent 52%),repeating-conic-gradient(from 0deg at 0 0,transparent 0deg,rgba(231,223,210,.35) 2deg,transparent 4deg); border-top-left-radius:20px; }
+  .cover-inner::after { bottom:-12px; right:-18px; background:radial-gradient(circle at 100% 100%,transparent 48%,rgba(181,31,54,.55) 49%,transparent 55%); filter:blur(1px); }
+  .bowl-wrap { position:relative; width:200px; height:140px; margin-bottom:18px; filter:drop-shadow(0 18px 34px rgba(0,0,0,.7)) drop-shadow(0 0 26px rgba(181,31,54,.28)); animation:bowlFloat 6s ease-in-out infinite; }
+  @keyframes bowlFloat { 0%,100%{transform:translateY(0) rotate(-.4deg)} 50%{transform:translateY(-5px) rotate(.4deg)} }
+  .cover-pill { display:inline-flex; align-items:center; justify-content:center; padding:8px 22px; border:1px solid rgba(226,59,82,.45); border-radius:4px; color:#e8b7bf; font-size:12px; letter-spacing:3px; margin-bottom:24px; background:rgba(120,16,30,.16); box-shadow:inset 0 0 18px rgba(181,31,54,.15); font-family:var(--font-serif); }
+  .cover-title { position:relative; margin:0 0 22px; font-family:var(--font-serif); font-size:clamp(46px,10vw,72px); letter-spacing:10px; font-weight:900; color:#f3ece2; text-shadow:0 0 12px rgba(226,59,82,.65),0 0 38px rgba(181,31,54,.45),0 0 80px rgba(120,16,30,.35),0 6px 22px rgba(0,0,0,.85); animation:titleFlicker 5.5s infinite; }
+  @keyframes titleFlicker { 0%,18%,22%,25%,53%,57%,100%{opacity:1;filter:brightness(1)} 20%,24%,55%{opacity:.86;filter:brightness(.9)} }
+  .cover-desc { margin:0 0 36px; color:#b9aea1; font-family:var(--font-serif); font-size:15px; line-height:2.05; letter-spacing:.8px; }
+  .cover-btn-main { width:min(100%,360px); height:58px; border-radius:8px; background:linear-gradient(180deg,rgba(226,59,82,.95),rgba(145,22,40,.98)); border:1px solid rgba(255,160,175,.3); color:#fff5f6; font-family:var(--font-serif); font-size:19px; font-weight:800; letter-spacing:4px; box-shadow:0 10px 30px rgba(120,16,30,.45),inset 0 1px 0 rgba(255,255,255,.18); margin-bottom:14px; }
+  .cover-btn-team { width:min(100%,360px); height:52px; border-radius:8px; background:rgba(18,13,17,.72); border:1px solid rgba(231,223,210,.18); color:#cfc3b5; font-family:var(--font-serif); font-size:16px; letter-spacing:2px; margin-bottom:18px; }
+  .cover-foot { color:#7f706a; font-size:12px; letter-spacing:.8px; font-family:var(--font-serif); }
+
+  /* 通用 */
+  .page-wrap,.team-wrap { max-width:1120px; margin:0 auto; padding:34px 22px 64px; }
+  .team-wrap { max-width:660px; }
+  .page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; padding-bottom:16px; border-bottom:1px dashed rgba(226,59,82,.24); }
+  .page-title,.panel-title { font-family:var(--font-serif); color:#f1e8dd; text-shadow:0 0 18px rgba(181,31,54,.32); }
+  .page-title { margin:0 0 8px; font-size:30px; font-weight:900; letter-spacing:2px; }
+  .page-sub { margin:0; color:#93857c; font-family:var(--font-serif); font-size:14px; }
+  .tools-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+  .ghost-btn { background:rgba(16,12,15,.65); color:#a99c90; border:1px solid rgba(231,223,210,.12); padding:7px 12px; border-radius:6px; font-size:13px; font-family:var(--font-serif); }
+  .ghost-btn:hover { color:#f2e9dd; border-color:rgba(226,59,82,.45); background:rgba(120,16,30,.18); }
+
+  .nick-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:linear-gradient(90deg,rgba(120,16,30,.18),rgba(16,12,15,.78)); border:1px solid rgba(226,59,82,.24); border-radius:10px; padding:12px 14px; margin-bottom:18px; }
+  .nick-bar label { color:#d7b8bd; font-family:var(--font-serif); font-size:13px; white-space:nowrap; }
+  .nick-bar input { flex:1; min-width:180px; background:#0b080c; border:1px solid rgba(231,223,210,.14); color:var(--bone); border-radius:8px; padding:9px 12px; font-size:14px; outline:none; font-family:var(--font-serif); }
+  .nick-bar input:focus { border-color:rgba(226,59,82,.62); }
+  .save-nick { background:rgba(181,31,54,.22); border:1px solid rgba(226,59,82,.45); color:#ffdde2; border-radius:8px; padding:9px 14px; font-size:13px; font-family:var(--font-serif); }
+  .nick-hint { color:#8f8077; font-size:12px; font-family:var(--font-serif); }
+
+  /* 选关分区 */
+  .season-block { margin-bottom:28px; }
+  .season-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; padding-left:10px; border-left:3px solid var(--blood); }
+  .season-title { font-family:var(--font-serif); font-size:22px; font-weight:900; color:#f4ece1; letter-spacing:2px; }
+  .season-sub { color:#8f8077; font-size:13px; font-family:var(--font-serif); }
+  .level-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+  .level-card { position:relative; text-align:left; background:linear-gradient(145deg,rgba(28,20,24,.96),rgba(12,10,13,.98)); border:1px solid rgba(231,223,210,.11); border-left:3px solid rgba(181,31,54,.65); border-radius:10px; padding:22px 20px 18px; color:var(--bone); min-height:226px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 40px rgba(0,0,0,.35); }
+  .level-card:hover { border-color:rgba(226,59,82,.48); transform:translateY(-3px); box-shadow:0 18px 42px rgba(0,0,0,.55),0 0 28px rgba(181,31,54,.16); }
+  .level-card.locked { opacity:.72; filter:saturate(.55); border-left-color:rgba(120,110,105,.5); }
+  .level-card.locked:hover { transform:none; }
+  .level-card.meta-card { border-left-color:rgba(178,108,255,.85); background:linear-gradient(145deg,rgba(34,18,40,.96),rgba(11,7,15,.99)); box-shadow:0 14px 38px rgba(0,0,0,.5),0 0 26px rgba(120,40,180,.18); }
+  .level-diff { font-size:12px; margin-bottom:8px; color:#d48b98; letter-spacing:1px; font-family:var(--font-serif); }
+  .level-diff.easy { color:#7ecfb8; } .level-diff.medium { color:#d79a4a; } .level-diff.hard { color:#e25668; } .level-diff.nightmare { color:#c78bff; text-shadow:0 0 10px rgba(178,108,255,.35); }
+  .level-name { font-family:var(--font-serif); font-size:22px; font-weight:900; margin-bottom:10px; letter-spacing:1px; color:#f4ece1; }
+  .level-summary { color:#aa9e92; font-family:var(--font-serif); font-size:14px; line-height:1.78; flex:1; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .level-status-row { margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12px; color:#7f736a; font-family:var(--font-serif); }
+  .lock-badge { position:absolute; top:14px; right:14px; color:#b36270; font-size:14px; }
+  .done-badge { color:#e25668; font-weight:800; border:1px solid rgba(226,59,82,.55); padding:2px 7px; border-radius:3px; transform:rotate(-6deg); font-family:var(--font-serif); letter-spacing:1px; }
+  .meta-badge { color:#d8b4ff; border-color:rgba(178,108,255,.55); }
+  .select-tip { margin-top:20px; color:#7c7068; font-size:12px; line-height:1.85; font-family:var(--font-serif); border-left:2px solid rgba(181,31,54,.45); padding-left:10px; }
+
+  .fragment-panel { margin-top:24px; padding:18px 16px; background:linear-gradient(180deg,rgba(20,14,22,.92),rgba(9,7,11,.96)); border:1px solid rgba(178,108,255,.22); border-radius:12px; }
+  .fragment-panel-title { font-family:var(--font-serif); font-size:18px; font-weight:900; color:#e9dcf5; margin:0 0 10px; letter-spacing:1px; }
+  .fragment-list { display:flex; flex-direction:column; gap:8px; }
+  .fragment-item { font-family:var(--font-serif); font-size:13px; line-height:1.75; color:#c5b5cb; background:rgba(178,108,255,.06); border-left:2px solid rgba(178,108,255,.45); padding:8px 10px; border-radius:6px; }
+  .fragment-empty { color:#7e707a; font-family:var(--font-serif); font-size:13px; }
+  .epilogue-banner { margin-bottom:18px; padding:14px 16px; background:linear-gradient(90deg,rgba(120,16,30,.28),rgba(34,18,40,.85)); border:1px solid rgba(178,108,255,.4); border-radius:12px; font-family:var(--font-serif); color:#f0dffc; font-size:14px; line-height:1.8; }
+
+  /* 游戏 */
+  .game-wrap { max-width:640px; margin:0 auto; padding:18px 14px 48px; }
+  .game-topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap; }
+  .top-danger { color:#ff8a9b; border:1px solid rgba(226,59,82,.5); background:rgba(120,16,30,.25); padding:7px 12px; border-radius:6px; font-size:13px; font-family:var(--font-serif); }
+  .top-danger:disabled { opacity:.4; cursor:not-allowed; }
+  .top-info { color:#8e8077; font-size:12px; font-family:var(--font-serif); }
+  .soup-card,.chat-card,.clue-card,.panel-card { background:linear-gradient(180deg,rgba(20,15,19,.96),rgba(10,8,11,.98)); border:1px solid rgba(231,223,210,.1); border-radius:12px; box-shadow:0 14px 36px rgba(0,0,0,.48),inset 0 0 30px rgba(0,0,0,.4); }
+  .soup-card { position:relative; padding:18px 18px 16px; margin-bottom:14px; border-left:3px solid rgba(181,31,54,.7); }
+  .soup-tag { display:inline-block; font-size:12px; color:#e6a4ae; background:rgba(181,31,54,.16); border:1px solid rgba(226,59,82,.3); padding:4px 9px; border-radius:4px; margin-bottom:9px; font-family:var(--font-serif); letter-spacing:1px; }
+  .soup-card h2 { margin:0 0 10px; font-family:var(--font-serif); font-size:23px; color:#f4ecdf; text-shadow:0 0 16px rgba(181,31,54,.3); }
+  .soup-text { margin:0 0 14px; color:#cfc3b5; font-family:var(--font-serif); font-size:15px; line-height:1.9; }
+  .progress-dots { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 9px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:rgba(231,223,210,.14); border:1px solid rgba(231,223,210,.08); }
+  .dot.active { background:#e23b52; border-color:#ff9aa8; box-shadow:0 0 9px rgba(226,59,82,.75); }
+  .progress-label { color:#92847a; font-size:13px; font-family:var(--font-serif); }
+  .chat-card { overflow:hidden; margin-bottom:14px; display:flex; flex-direction:column; }
+  .chat-stream { padding:16px 16px 6px; max-height:450px; overflow-y:auto; scroll-behavior:smooth; background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0px,rgba(255,255,255,.015) 1px,transparent 1px,transparent 4px); }
+  .msg { margin-bottom:16px; }
+  .msg-sender { font-size:12px; color:#8b7b72; margin-bottom:5px; font-family:var(--font-serif); letter-spacing:.5px; }
+  .msg-text { font-size:15px; line-height:1.78; white-space:pre-wrap; word-break:break-word; font-family:var(--font-serif); }
+  .msg-text.user-text { color:#ede4d8; }
+  .msg-text.host-text { color:#67e1d0; font-weight:800; text-shadow:0 0 12px rgba(88,216,200,.28); }
+  .msg-text.host-text.neutral { color:#b9ad9f; font-weight:500; text-shadow:none; }
+  .sys-msg { text-align:center; color:#a1757d; font-size:13px; margin:12px 0 16px; font-family:var(--font-serif); }
+  .quick-row { display:flex; flex-wrap:wrap; gap:9px; padding:6px 14px 12px; border-top:1px solid rgba(231,223,210,.06); }
+  .quick-btn { background:rgba(181,31,54,.08); border:1px solid rgba(226,59,82,.24); color:#d7b8bd; border-radius:999px; padding:8px 14px; font-size:13px; font-family:var(--font-serif); }
+  .quick-btn:hover { border-color:rgba(226,59,82,.6); color:#fff0f2; background:rgba(181,31,54,.2); }
+  .quick-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .input-row { display:flex; gap:10px; padding:12px 14px 14px; border-top:1px solid rgba(231,223,210,.08); background:rgba(7,6,9,.55); }
+  .input-row input { flex:1; min-width:0; background:#0b080c; border:1px solid rgba(231,223,210,.12); color:var(--bone); border-radius:8px; padding:12px 14px; font-size:14px; outline:none; font-family:var(--font-serif); }
+  .input-row input::placeholder { color:#665b55; }
+  .input-row input:focus { border-color:rgba(226,59,82,.62); }
+  .ask-btn { width:58px; border-radius:8px; background:linear-gradient(180deg,#b51f36,#741120); border:1px solid rgba(255,150,165,.25); color:#fff1f3; font-family:var(--font-serif); font-size:17px; font-weight:900; }
+  .clue-card { padding:16px; }
+  .clue-title { font-family:var(--font-serif); font-size:17px; font-weight:900; margin-bottom:12px; color:#e9d9cc; letter-spacing:1px; }
+  .clue-actions { display:flex; gap:12px; flex-wrap:wrap; }
+  .clue-btn { flex:1; min-width:130px; padding:12px 16px; border-radius:8px; background:rgba(231,223,210,.045); border:1px solid rgba(231,223,210,.14); color:#d8cbbf; font-size:15px; font-weight:700; font-family:var(--font-serif); }
+  .clue-btn:hover { border-color:rgba(226,59,82,.5); background:rgba(181,31,54,.15); color:#fff0f2; }
+  .clue-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  /* 组队 */
+  .panel-card { padding:20px 18px; margin-bottom:14px; }
+  .panel-title { font-size:19px; font-weight:900; margin:0 0 14px; letter-spacing:1.5px; border-left:3px solid var(--blood); padding-left:10px; }
+  .form-row { margin-bottom:14px; }
+  .form-row label { display:block; color:#a6988d; font-size:13px; margin-bottom:7px; font-family:var(--font-serif); }
+  .form-row input,.form-row select { width:100%; background:#0b080c; border:1px solid rgba(231,223,210,.12); color:var(--bone); border-radius:8px; padding:12px 14px; font-size:15px; outline:none; font-family:var(--font-serif); }
+  .form-row input:focus,.form-row select:focus { border-color:rgba(226,59,82,.62); }
+  .btn-primary { width:100%; padding:13px 16px; border-radius:8px; background:linear-gradient(180deg,#c72740,#841527); border:1px solid rgba(255,160,175,.25); color:#fff3f4; font-size:15px; font-weight:800; font-family:var(--font-serif); letter-spacing:1px; box-shadow:0 8px 24px rgba(120,16,30,.35); }
+  .btn-secondary { width:100%; padding:12px 16px; border-radius:8px; background:rgba(231,223,210,.04); border:1px solid rgba(231,223,210,.16); color:#d6c9bd; font-size:15px; font-weight:700; font-family:var(--font-serif); }
+  .btn-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn-row>button { flex:1; min-width:130px; }
+  .room-code-box { display:flex; align-items:center; justify-content:space-between; gap:12px; background:linear-gradient(90deg,rgba(120,16,30,.22),rgba(20,14,18,.8)); border:1px solid rgba(226,59,82,.32); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .room-code-text { font-family:"Courier New",monospace; font-size:30px; font-weight:900; letter-spacing:6px; color:#ffdce1; text-shadow:0 0 16px rgba(226,59,82,.45); }
+  .copy-btn { background:rgba(231,223,210,.06); border:1px solid rgba(231,223,210,.18); color:#d9cbc0; border-radius:6px; padding:8px 12px; font-size:13px; font-family:var(--font-serif); }
+  .player-list { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+  .player-item { display:flex; align-items:center; justify-content:space-between; background:rgba(231,223,210,.035); border:1px solid rgba(231,223,210,.09); border-radius:8px; padding:10px 12px; font-size:14px; font-family:var(--font-serif); }
+  .player-host { color:#ff8da0; font-size:12px; letter-spacing:1px; }
+  .team-level-list { display:flex; flex-direction:column; gap:8px; }
+  .team-level-item { display:flex; align-items:center; justify-content:space-between; padding:11px 12px; border-radius:8px; background:rgba(231,223,210,.03); border:1px solid rgba(231,223,210,.1); color:#d6c9bd; font-size:14px; text-align:left; font-family:var(--font-serif); }
+  .team-level-item.selected { border-color:rgba(226,59,82,.65); background:rgba(181,31,54,.2); color:#fff1f2; }
+  .team-level-item.meta { border-color:rgba(178,108,255,.35); background:rgba(120,40,180,.12); color:#ead8ff; }
+  .team-level-item.meta.selected { border-color:rgba(178,108,255,.8); background:rgba(120,40,180,.28); }
+  .team-level-item:disabled { opacity:.65; cursor:not-allowed; }
+  .team-status-line { color:#9c8d83; font-size:13px; margin-top:10px; line-height:1.75; font-family:var(--font-serif); }
+
+  /* 排行榜 */
+  .board-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .board-tabs { display:inline-flex; border:1px solid rgba(226,59,82,.3); border-radius:8px; overflow:hidden; background:rgba(16,12,15,.7); flex-wrap:wrap; }
+  .board-tab { background:transparent; color:#a6988d; padding:10px 18px; font-family:var(--font-serif); font-size:14px; letter-spacing:1px; }
+  .board-tab.active { background:linear-gradient(180deg,rgba(200,39,64,.9),rgba(130,20,37,.95)); color:#fff3f4; font-weight:800; }
+  .board-level-select { background:#0b080c; border:1px solid rgba(231,223,210,.14); color:var(--bone); border-radius:8px; padding:10px 12px; font-family:var(--font-serif); font-size:14px; outline:none; }
+  .board-list { display:flex; flex-direction:column; gap:10px; }
+  .board-empty { text-align:center; color:#8f8077; font-family:var(--font-serif); padding:40px 16px; border:1px dashed rgba(226,59,82,.24); border-radius:12px; background:rgba(16,12,15,.4); }
+  .board-item { display:flex; align-items:flex-start; gap:14px; background:linear-gradient(145deg,rgba(28,20,24,.95),rgba(12,10,13,.98)); border:1px solid rgba(231,223,210,.1); border-left:3px solid rgba(181,31,54,.55); border-radius:10px; padding:14px 16px; box-shadow:0 10px 26px rgba(0,0,0,.32); }
+  .board-item.top1 { border-color:rgba(226,59,82,.75); } .board-item.top2 { border-left-color:#c9b8a4; } .board-item.top3 { border-left-color:#9d6f58; }
+  .board-rank { min-width:46px; font-family:var(--font-serif); font-size:22px; font-weight:900; color:#d7b8bd; padding-top:2px; }
+  .board-item.top1 .board-rank { color:#ff6b83; }
+  .board-main { flex:1; min-width:0; }
+  .board-title-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .board-name { font-family:var(--font-serif); font-size:17px; font-weight:800; color:#f4ece1; word-break:break-word; }
+  .board-time { font-family:"Courier New",monospace; font-size:18px; font-weight:900; color:#67e1d0; white-space:nowrap; }
+  .board-meta { margin-top:5px; color:#8f8077; font-size:12px; font-family:var(--font-serif); }
+  .board-sub { margin-top:7px; padding-top:7px; border-top:1px dashed rgba(231,223,210,.1); color:#b9aea1; font-size:12px; line-height:1.6; font-family:var(--font-serif); word-break:break-word; }
+  .fun-sections { display:flex; flex-direction:column; gap:22px; }
+  .fun-section { background:linear-gradient(180deg,rgba(20,15,19,.92),rgba(10,8,11,.96)); border:1px solid rgba(226,59,82,.22); border-radius:12px; padding:18px 16px; }
+  .fun-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .fun-title { font-family:var(--font-serif); font-size:20px; font-weight:900; color:#f5ebe0; margin-bottom:4px; }
+  .fun-desc { color:#a6988d; font-family:var(--font-serif); font-size:13px; line-height:1.7; }
+  .fun-award { color:#ffd3da; background:rgba(181,31,54,.2); border:1px solid rgba(226,59,82,.45); padding:5px 10px; border-radius:6px; font-family:var(--font-serif); font-size:12px; white-space:nowrap; }
+
+  /* 弹窗 */
+  .modal-mask { position:fixed; inset:0; background:rgba(3,2,5,.82); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal-mask.show { display:flex; }
+  .modal { width:min(100%,540px); max-height:86vh; overflow-y:auto; background:linear-gradient(180deg,rgba(28,19,23,.98),rgba(10,8,11,.99)); border:1px solid rgba(226,59,82,.35); border-left:4px solid var(--blood); border-radius:12px; padding:24px 20px; box-shadow:0 28px 80px rgba(0,0,0,.75); }
+  .modal.meta-modal { border-color:rgba(178,108,255,.5); border-left-color:var(--nightmare); }
+  .modal h3 { margin:0 0 12px; font-family:var(--font-serif); font-size:22px; color:#f5ece1; }
+  .modal-tip { color:#a6988d; font-size:13px; line-height:1.8; margin:0 0 14px; font-family:var(--font-serif); }
+  .modal-truth { background:rgba(0,0,0,.38); border:1px solid rgba(231,223,210,.12); border-left:3px solid rgba(226,59,82,.55); border-radius:8px; padding:14px; color:#ddd0c2; font-size:14px; line-height:1.9; margin:12px 0 16px; white-space:pre-wrap; font-family:var(--font-serif); }
+  .modal-success { color:#66dfce; font-weight:800; margin:4px 0 8px; font-family:var(--font-serif); }
+  .modal-warn { color:#e2a154; font-weight:700; margin:4px 0 8px; font-family:var(--font-serif); }
+  .modal-fragment { background:rgba(178,108,255,.08); border:1px solid rgba(178,108,255,.25); border-left:3px solid rgba(178,108,255,.65); border-radius:8px; padding:12px 14px; margin:10px 0 14px; color:#e4d3f5; font-family:var(--font-serif); font-size:13px; line-height:1.8; }
+  .modal textarea { width:100%; min-height:132px; resize:vertical; background:#0b080c; border:1px solid rgba(231,223,210,.14); color:var(--bone); border-radius:8px; padding:12px 14px; font-size:14px; line-height:1.8; outline:none; font-family:var(--font-serif); }
+  .modal-feedback { min-height:22px; color:#f08a9b; font-size:13px; margin-top:10px; font-family:var(--font-serif); }
+  .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  .modal-btn { padding:11px 18px; border-radius:8px; font-size:14px; font-weight:700; background:rgba(231,223,210,.055); border:1px solid rgba(231,223,210,.16); color:#d6c9bd; font-family:var(--font-serif); }
+  .modal-btn.primary { background:linear-gradient(180deg,#d02a44,#8a1628); border-color:transparent; color:#fff2f4; }
+  .modal-btn.danger { background:linear-gradient(180deg,#9c1b30,#65101d); border-color:transparent; color:#fff2f4; }
+  .modal-input { width:100%; background:#0b080c; border:1px solid rgba(231,223,210,.15); color:var(--bone); border-radius:8px; padding:12px 14px; font-family:var(--font-serif); font-size:15px; outline:none; }
+
+  @media(max-width:860px){ .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media(max-width:560px){
+    .page-wrap{padding:22px 14px 48px;} .page-head{flex-direction:column;} .tools-row{justify-content:flex-start;}
+    .level-grid{grid-template-columns:1fr;gap:14px;} .game-wrap{padding:12px 10px 42px;} .chat-stream{max-height:44vh;}
+    .team-wrap{padding:16px 12px 48px;} .cover-title{letter-spacing:7px;} .board-title-row{flex-direction:column;align-items:flex-start;gap:4px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="coverView" class="view active">
+    <div class="cover-inner">
+      <div class="bowl-wrap">
+        <svg viewBox="0 0 200 136" width="100%" height="100%" aria-hidden="true">
+          <defs>
+            <radialGradient id="soupBlood" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#d6354f"/><stop offset="55%" stop-color="#8c1628"/><stop offset="100%" stop-color="#3c0710"/>
+            </radialGradient>
+            <linearGradient id="bowlDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3a2a30"/><stop offset="100%" stop-color="#120c10"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="116" rx="58" ry="10" fill="rgba(0,0,0,.55)"/>
+          <ellipse cx="100" cy="44" rx="70" ry="17" fill="#1c1217" stroke="#4a2a33" stroke-width="1.5"/>
+          <ellipse cx="100" cy="43" rx="60" ry="12.5" fill="url(#soupBlood)"/>
+          <path d="M30 44 C32 88 58 114 100 114 C142 114 168 88 170 44 Z" fill="url(#bowlDark)" stroke="#5b3540" stroke-width="1.5"/>
+          <path d="M30 44 C42 62 68 68 100 68 C132 68 158 62 170 44 Z" fill="#4a2d36" opacity=".55"/>
+          <path d="M82 30 C78 20 86 16 82 6" stroke="#d9cbc0" stroke-width="2.4" fill="none" opacity=".35" stroke-linecap="round"/>
+          <path d="M100 28 C97 18 104 14 101 4" stroke="#d9cbc0" stroke-width="2.2" fill="none" opacity=".28" stroke-linecap="round"/>
+          <path d="M118 31 C115 22 122 18 119 9" stroke="#d9cbc0" stroke-width="2" fill="none" opacity=".22" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="cover-pill">HORROR MYSTERY · 绝密档案</div>
+      <h1 class="cover-title">海龟汤</h1>
+      <p class="cover-desc">一碗汤，一个谜。<br>汤面之下，藏着你不敢深究的真相。<br>凭几句提问，拼出完整故事——你，敢喝这碗汤吗？</p>
+      <button id="btnSingleMode" class="cover-btn-main">单人推理</button>
+      <button id="btnTeamMode" class="cover-btn-team">好友组队 · 午夜集结</button>
+      <div class="cover-foot">第一季 · 旧公寓案　第二季 · 双溪仁华校</div>
+    </div>
+  </section>
+
+  <section id="selectView" class="view">
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">选择汤局 · 卷宗室</h2>
+          <p class="page-sub">第一季：旧公寓 1～10 + 隐藏终章　第二季：双溪仁华校 11～20 + 第二版终章</p>
+        </div>
+        <div class="tools-row">
+          <button id="btnOpenLeaderboard" class="ghost-btn" type="button">悬赏榜</button>
+          <button id="btnDebugAll" class="ghost-btn" type="button">测试全开</button>
+          <button id="btnResetProgress" class="ghost-btn" type="button">重置进度</button>
+          <button id="btnBackCover" class="ghost-btn" type="button">返回封面</button>
+        </div>
+      </div>
+
+      <div class="nick-bar">
+        <label>调查员上榜昵称（单人榜必填）</label>
+        <input id="soloNicknameInput" type="text" maxlength="16" placeholder="例如：侦探阿青" />
+        <button id="btnSaveSoloNick" class="save-nick" type="button">保存昵称</button>
+        <span id="soloNickHint" class="nick-hint">上榜时会显示这个名字</span>
+      </div>
+
+      <div id="epilogueBanner" class="epilogue-banner" style="display:none;"></div>
+      <div id="levelGrid"></div>
+
+      <div class="fragment-panel">
+        <div class="fragment-panel-title">残页回廊 · 隐藏线索</div>
+        <div id="fragmentList" class="fragment-list"></div>
+      </div>
+
+      <div class="select-tip">提示：第一季通关 1～10 解锁第 0 号卷宗；通关第一季终章后解锁第二季第 11 关；通关 11～20 解锁第 0 号卷宗第二版。通关后仍可自由重审、组队与刷榜。</div>
+    </div>
+  </section>
+
+  <section id="gameView" class="view">
+    <div class="game-wrap">
+      <div class="game-topbar">
+        <button id="btnBackSelect" class="ghost-btn" type="button">← 返回卷宗室</button>
+        <button id="btnGiveUpTop" class="top-danger" type="button">放弃并揭晓</button>
+      </div>
+      <div class="soup-card">
+        <div id="soupTag" class="soup-tag">卷宗悬疑 · 简单</div>
+        <h2 id="gameLevelTitle">关卡标题</h2>
+        <p id="gameSoupText" class="soup-text"></p>
+        <div id="progressDots" class="progress-dots"></div>
+        <div id="progressLabel" class="progress-label">已提问 0 / 15</div>
+      </div>
+      <div class="chat-card">
+        <div id="chatStream" class="chat-stream"></div>
+        <div id="quickRow" class="quick-row"></div>
+        <div class="input-row">
+          <input id="questionInput" type="text" autocomplete="off" placeholder="问一个只能用是/不是回答的问题..." />
+          <button id="btnAsk" class="ask-btn" type="button">问</button>
+        </div>
+      </div>
+      <div class="clue-card">
+        <div class="clue-title">线索板 · 结案推理</div>
+        <div class="clue-actions">
+          <button id="btnOpenSolve" class="clue-btn" type="button">提交推理</button>
+          <button id="btnGiveUp" class="clue-btn" type="button">放弃揭晓</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="leaderboardView" class="view">
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">悬赏榜 · 档案</h2>
+          <p class="page-sub">1～20 关最快结案榜 + 趣味整活榜；隐藏终章不计公开最快榜</p>
+        </div>
+        <div class="tools-row"><button id="btnLeaderboardBack" class="ghost-btn" type="button">← 返回卷宗室</button></div>
+      </div>
+      <div class="board-controls">
+        <div class="board-tabs">
+          <button id="boardTabSolo" class="board-tab active" type="button">单人最快榜</button>
+          <button id="boardTabTeam" class="board-tab" type="button">组队最快榜</button>
+          <button id="boardTabFun" class="board-tab" type="button">趣味整活榜</button>
+        </div>
+        <select id="boardLevelSelect" class="board-level-select"></select>
+      </div>
+      <div id="leaderboardList" class="board-list"></div>
+    </div>
+  </section>
+
+  <section id="teamEntryView" class="view">
+    <div class="team-wrap">
+      <div class="game-topbar"><button id="btnTeamBackCover" class="ghost-btn" type="button">← 返回封面</button></div>
+      <div class="panel-card">
+        <h2 class="panel-title">午夜调查小队 · 集结</h2>
+        <div class="form-row">
+          <label>你的代号 / 昵称</label>
+          <input id="teamNicknameInput" type="text" maxlength="16" placeholder="输入昵称，例如：侦探阿青" />
+        </div>
+        <div class="btn-row" style="margin-bottom:16px;">
+          <button id="btnCreateRoom" class="btn-primary" type="button">创建房间</button>
+          <button id="btnJoinRoom" class="btn-secondary" type="button">加入房间</button>
+        </div>
+        <div class="form-row" id="joinCodeRow" style="display:none;">
+          <label>6 位房间密令</label>
+          <input id="teamRoomCodeInput" type="text" maxlength="6" placeholder="例如：A7K9Q2" style="text-transform:uppercase;" />
+        </div>
+        <div class="form-row" id="createLevelRow">
+          <label>选择初始卷宗（创建后房主仍可调整）</label>
+          <select id="teamCreateLevelSelect"></select>
+        </div>
+        <div id="teamEntryMsg" class="team-status-line"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="teamLobbyView" class="view">
+    <div class="team-wrap">
+      <div class="game-topbar">
+        <button id="btnLeaveRoomLobby" class="ghost-btn" type="button">← 撤离房间</button>
+        <div id="lobbyPollStatus" class="top-info">同步中…</div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-title">密封房间编号</div>
+        <div class="room-code-box">
+          <div id="lobbyRoomCode" class="room-code-text">------</div>
+          <button id="btnCopyRoomCode" class="copy-btn" type="button">复制</button>
+        </div>
+        <div id="lobbyHostInfo" class="team-status-line"></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-title">在场调查员</div>
+        <div id="lobbyPlayerList" class="player-list"></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-title">选择待解卷宗</div>
+        <div id="lobbyLevelList" class="team-level-list"></div>
+        <div id="lobbyLevelTip" class="team-status-line"></div>
+      </div>
+      <div class="panel-card">
+        <div id="lobbyHostActions" class="btn-row">
+          <button id="btnStartTeamGame" class="btn-primary" type="button">开始审讯 / 推理</button>
+          <button id="btnCloseRoom" class="btn-secondary" type="button">封存房间</button>
+        </div>
+        <div id="lobbyGuestTip" class="team-status-line" style="display:none;">等待房主开启卷宗…</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="teamGameView" class="view">
+    <div class="team-wrap">
+      <div class="game-topbar">
+        <button id="btnTeamGameLeave" class="ghost-btn" type="button">← 返回大厅</button>
+        <div id="teamGamePollStatus" class="top-info">同步中…</div>
+        <button id="btnTeamReveal" class="top-danger" type="button" disabled>房主揭晓</button>
+      </div>
+      <div class="soup-card">
+        <div id="teamSoupTag" class="soup-tag">卷宗悬疑 · 简单</div>
+        <h2 id="teamLevelTitle">关卡标题</h2>
+        <p id="teamSoupText" class="soup-text"></p>
+        <div id="teamProgressDots" class="progress-dots"></div>
+        <div id="teamProgressLabel" class="progress-label">已提问 0 / 15</div>
+        <div id="teamRoomMiniInfo" class="team-status-line"></div>
+      </div>
+      <div class="chat-card">
+        <div id="teamChatStream" class="chat-stream"></div>
+        <div id="teamQuickRow" class="quick-row"></div>
+        <div class="input-row">
+          <input id="teamQuestionInput" type="text" autocomplete="off" placeholder="问一个只能用是/不是回答的问题..." />
+          <button id="teamBtnAsk" class="ask-btn" type="button">问</button>
+        </div>
+      </div>
+      <div class="clue-card">
+        <div class="clue-title">线索板 · 集体推理</div>
+        <div class="clue-actions">
+          <button id="teamBtnOpenSolve" class="clue-btn" type="button">提交推理</button>
+          <button id="teamBtnGiveUp" class="clue-btn" type="button" disabled>仅房主可揭晓</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="modalMask" class="modal-mask"><div id="modalBox" class="modal"></div></div>
+
+<script>
+(function(){
+'use strict';
+
+const SUPABASE_URL='https://cvqmkhehtqltturgrqyz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6PymlzdRUbD7Fgdam6Hegg_Uvsha0PM';
+let sb=null;
+try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY); }catch(e){ sb=null; }
+
+const STORAGE_KEY='turtle_soup_progress_v2';
+const PLAYER_ID_KEY='turtle_soup_player_id';
+const NICKNAME_KEY='turtle_soup_nickname';
+const LAST_ROOM_KEY='turtle_soup_last_room';
+
+function getPlayerId(){
+  let id=localStorage.getItem(PLAYER_ID_KEY);
+  if(!id){ id='p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10); try{localStorage.setItem(PLAYER_ID_KEY,id);}catch(e){} }
+  return id;
+}
+const PLAYER_ID=getPlayerId();
+function getSavedNickname(){ try{return localStorage.getItem(NICKNAME_KEY)||'';}catch(e){return '';} }
+function saveNickname(n){ try{localStorage.setItem(NICKNAME_KEY,n);}catch(e){} }
+function defaultNickname(){ return '调查员'+PLAYER_ID.slice(-4).toUpperCase(); }
+
+const DEFAULT_PROGRESS={unlockedMax:1,completed:{},debugAll:false};
+function loadLocalProgress(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return {unlockedMax:1,completed:{},debugAll:false};
+    const p=JSON.parse(raw);
+    return {unlockedMax:Number(p.unlockedMax)||1,completed:(p.completed&&typeof p.completed==='object')?p.completed:{},debugAll:!!p.debugAll};
+  }catch(e){ return {unlockedMax:1,completed:{},debugAll:false}; }
+}
+function saveLocalProgress(p){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(p));}catch(e){} }
+let progress=loadLocalProgress();
+
+async function syncProgressFromCloud(){
+  if(!sb) return progress;
+  try{
+    const {data,error}=await sb.from('player_progress').select('*').eq('player_id',PLAYER_ID).maybeSingle();
+    if(error||!data) return progress;
+    const cloud={unlockedMax:Number(data.unlocked_max)||1,completed:data.completed||{},debugAll:!!data.debug_all};
+    const local=loadLocalProgress();
+    progress={
+      unlockedMax:Math.max(local.unlockedMax,cloud.unlockedMax),
+      completed:Object.assign({},cloud.completed,local.completed),
+      debugAll:local.debugAll||cloud.debugAll
+    };
+    saveLocalProgress(progress);
+  }catch(e){}
+  return progress;
+}
+async function pushProgressToCloud(){
+  if(!sb) return;
+  try{
+    await sb.from('player_progress').upsert({
+      player_id:PLAYER_ID,unlocked_max:progress.unlockedMax,
+      completed:progress.completed,debug_all:progress.debugAll,
+      updated_at:new Date().toISOString()
+    },{onConflict:'player_id'});
+  }catch(e){}
+}
+function persistProgress(){ saveLocalProgress(progress); pushProgressToCloud(); }
+
+function firstSeasonDone(){
+  if(progress.debugAll) return true;
+  for(let i=1;i<=10;i++) if(!progress.completed[i]) return false;
+  return true;
+}
+function secondSeasonDone(){
+  if(progress.debugAll) return true;
+  for(let i=11;i<=20;i++) if(!progress.completed[i]) return false;
+  return true;
+}
+
+/* ================= 关卡数据 ================= */
+const LEVELS=[
+  {id:1,difficulty:'简单',diffClass:'easy',title:'热气球之旅',
+    summary:'一名男子和朋友一起乘热气球旅行。升至高空时吊篮突然超重下坠，朋友递给他一个伞包让他跳下去，男子跳下后却当场坠亡。为什么？',
+    soup:'一名男子和朋友一起乘热气球旅行。升至高空时，吊篮突然超重下坠。朋友说必须有人跳下去减重，并把唯一的降落伞包递给男子。男子跳下后却当场坠亡。为什么？',
+    truth:'热气球上根本没有真正的降落伞。所谓“唯一伞包”只是普通背包，是朋友为了活命故意伪装成降落伞骗男子跳下去减重。男子以为背着真伞能安全落地，结果无伞坠落身亡，这是一场借“意外”伪装的谋杀。',
+    fragment:'【残页 01】背包夹层里缝着一张旧门禁卡，背面印着：7层公寓 · 0804。',
+    maxQuestions:15,passThreshold:2,
+    quickQuestions:['是在高空吗？','和朋友有关吗？','是意外吗？','降落伞是真的吗？'],
+    rules:[
+      {any:['降落伞是真的','真降落伞','真的有降落伞','伞是真的','真伞'],answer:'不是'},
+      {any:['降落伞','伞包','背包'],answer:'是'},
+      {any:['朋友骗','朋友故意','朋友害','朋友推','谋杀','害死','欺骗','骗他'],answer:'是'},
+      {any:['朋友','同行','同伴'],answer:'是'},
+      {any:['高空','天上','空中','热气球','飞行'],answer:'是'},
+      {any:['超重','减重','太重','承重','减轻重量','超载'],answer:'是'},
+      {any:['意外','事故','不小心','失足'],answer:'不是'},
+      {any:['天气','大风','雷','下雨','温度'],answer:'无关'},
+      {any:['安全网','地面有人接','缓冲','救生垫'],answer:'不是'},
+      {any:['自愿','主动牺牲','自己愿意'],answer:'不是'},
+      {any:['气球故障','气球爆炸','气球失控','器械失控'],answer:'不是'},
+      {any:['谋杀','故意杀人','他杀'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'高空/热气球',keywords:['热气球','高空','空中','天上']},
+      {name:'超重/减重',keywords:['超重','超载','减重','太重','减轻重量']},
+      {name:'假降落伞/欺骗',keywords:['假降落伞','假伞','普通背包','不是降落伞','骗','伪装']},
+      {name:'朋友故意/谋杀',keywords:['朋友','害死','谋杀','故意','推下去']}
+    ]},
+  {id:2,difficulty:'中等',diffClass:'medium',title:'窗外的哭声',
+    summary:'凌晨三点，独居的阿珍被窗外断断续续的“婴儿哭声”吵醒。她探头去看，外面漆黑一片什么也没有；关窗后哭声又响。第二天楼下巷子里发现一具男尸。发生了什么？',
+    soup:'凌晨三点，独居的阿珍被窗外断断续续的“婴儿哭声”吵醒。她推开窗探头去看，外面漆黑一片，什么也没有；关窗后不久，哭声又响了起来。第二天清晨，清洁工在楼下巷子里发现一具男尸。阿珍得知后顿时毛骨悚然。发生了什么？',
+    truth:'男尸是半夜攀爬外墙想潜入阿珍家的小偷（或跟踪者）。他踩在阳台外晾衣杆上时被阿珍开窗惊到，失足坠楼身亡。阿珍听到的“婴儿哭声”其实是他随身手机里设置的婴儿哭声闹钟/诱骗录音——所以窗外没人，哭声却会反复响起。',
+    fragment:'【残页 02】死者手机里反复播放的婴儿哭声录音背景中，夹杂着一段极轻的电梯超载警报声。',
+    maxQuestions:20,passThreshold:3,
+    quickQuestions:['哭声是真正的婴儿吗？','哭声是手机铃声吗？','死者是阿珍认识的人吗？','死者是摔死的吗？'],
+    rules:[
+      {any:['真婴儿','真正的婴儿','有婴儿','婴儿本人'],answer:'不是'},
+      {any:['手机','铃声','录音','闹钟','播放器','声音来源'],answer:'是'},
+      {any:['死者是阿珍','阿珍死了','阿珍是死者','死的是阿珍'],answer:'不是'},
+      {any:['死者是女的','死者女性','女尸'],answer:'不是'},
+      {any:['死者是男的','男性','男尸'],answer:'是'},
+      {any:['认识','熟人','朋友','前男友','邻居'],answer:'不是'},
+      {any:['小偷','窃贼','入室','潜入','跟踪','歹徒','陌生人'],answer:'是'},
+      {any:['摔死','坠楼','失足','坠亡','跳楼'],answer:'是'},
+      {any:['阿珍杀','阿珍推','阿珍害','谋杀阿珍'],answer:'不是'},
+      {any:['冲着阿珍','针对阿珍','和阿珍有关','想进阿珍'],answer:'是'},
+      {any:['晾衣杆','晾衣架','阳台','外墙','水管','攀爬'],answer:'是'},
+      {any:['灵异','闹鬼','鬼','超自然'],answer:'无关'},
+      {any:['阿珍看到死者','看见小偷','看见尸体'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'哭声来源',keywords:['手机','铃声','录音','闹钟','播放器']},
+      {name:'死者身份',keywords:['小偷','窃贼','跟踪','入室','潜入','陌生人','歹徒']},
+      {name:'坠楼',keywords:['坠楼','摔死','失足','坠亡','掉下去']},
+      {name:'攀爬晾衣杆',keywords:['晾衣杆','晾衣架','外墙','攀爬','开窗','阳台']}
+    ]},
+  {id:3,difficulty:'中等',diffClass:'medium',title:'未接来电',
+    summary:'女人连续一周每天都收到同一个陌生号码的未接来电。她终于回拨过去，接通后却只有微弱呼吸声。第二天她就搬走了。为什么？',
+    soup:'女人连续一周每天都收到同一个陌生号码的未接来电。她终于回拨过去，电话接通后却没人说话，只有微弱的呼吸声。第二天她就搬走了。为什么？',
+    truth:'那个号码其实是女人自己家里的备用手机（或家里座机分机）号码。她回拨时，铃声从卧室衣柜深处响起，接通后的呼吸声也在衣柜里同步传出——有人早已潜入她家，一直藏在衣柜里用那部手机给她打电话。她意识到自己一直和陌生人同处一室，第二天立刻搬走。',
+    fragment:'【残页 03】衣柜备用手机的通话记录最顶端，有一条未接通的号码，备注为：8楼管理员。',
+    maxQuestions:22,passThreshold:3,
+    quickQuestions:['是打错电话吗？','号码是她自己的吗？','屋里藏了人吗？','和灵异有关吗？'],
+    rules:[
+      {any:['打错','恶作剧','骚扰电话','随机拨号','拨错'],answer:'不是'},
+      {any:['自己的号码','她自己的','她家里的','家里座机','备用机','旧手机','同号','自己的手机'],answer:'是'},
+      {any:['屋里响','家里响','房间响','衣柜响','卧室响','铃声从屋里'],answer:'是'},
+      {any:['藏人','有人藏','躲在','潜入','床底','衣柜里有人','屋里有别人'],answer:'是'},
+      {any:['衣柜','床底','卧室','储藏室','角落'],answer:'是'},
+      {any:['认识','熟人','前男友','朋友'],answer:'不是'},
+      {any:['灵异','鬼','死人','阴间','超自然'],answer:'无关'},
+      {any:['求救','绑匪','勒索','诈骗'],answer:'不是'},
+      {any:['呼吸声','喘气','呼吸'],answer:'是'},
+      {any:['害怕','恐惧','发现有人','保命','逃命'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'自己的号码',keywords:['自己的号码','她自己的','备用机','旧手机','家里座机','同号']},
+      {name:'屋里响/衣柜',keywords:['屋里响','家里响','衣柜','卧室','床底']},
+      {name:'屋里藏人',keywords:['藏人','有人藏','潜入','躲在','屋里有别人']},
+      {name:'害怕搬走',keywords:['呼吸','害怕','搬走','逃命','保命']}
+    ]},
+  {id:4,difficulty:'困难',diffClass:'hard',title:'红灯',
+    summary:'深夜，出租车司机在红灯前停下。他习惯性看了一眼后视镜，立刻锁死车门并报警。为什么？',
+    soup:'深夜，出租车司机在路口红灯前停下。他习惯性看了一眼后视镜，立刻按下中控锁并报了警。为什么？',
+    truth:'司机透过后视镜发现，刚才下车的那名男乘客把一个小女孩迷晕后用胶带封嘴，藏在后排座位底下——那是一名被绑架的孩子。司机没有打草惊蛇，先锁死车门防止歹徒折返拉门，再趁红灯报警。',
+    fragment:'【残页 04】小女孩书包里有一张蜡笔画：一栋7层楼房，顶上多出一格漆黑窗口，窗口里画着一双眼睛。',
+    maxQuestions:26,passThreshold:3,
+    quickQuestions:['和后面的车有关吗？','后座有人吗？','和绑架有关吗？','是意外吗？'],
+    rules:[
+      {any:['后面的车','后车','尾随车','后方车辆','后面的车是凶手'],answer:'无关'},
+      {any:['后座有人','后座藏人','车里有人','后排有人','女孩','小孩','孩子'],answer:'是'},
+      {any:['绑架','拐卖','被绑','胶带','封嘴','囚禁','迷晕'],answer:'是'},
+      {any:['刚下车','乘客','男乘客','歹徒','嫌疑人'],answer:'是'},
+      {any:['司机酒驾','司机违章','司机杀人','司机是凶手'],answer:'不是'},
+      {any:['意外','交通事故','追尾'],answer:'不是'},
+      {any:['高空','天上','飞机'],answer:'无关'},
+      {any:['朋友'],answer:'无关'},
+      {any:['刀','枪','武器'],answer:'不是'},
+      {any:['锁门','中控锁','防止歹徒','锁死车门'],answer:'是'},
+      {any:['报警','警察'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'后座藏人',keywords:['后座','后排','座位下','女孩','小孩','孩子','藏人']},
+      {name:'绑架',keywords:['绑架','拐卖','被绑','封嘴','胶带','迷晕']},
+      {name:'下车乘客',keywords:['刚下车','乘客','歹徒','嫌疑人','男人']},
+      {name:'锁门报警',keywords:['锁门','中控锁','报警','警察','锁死车门']}
+    ]},
+  {id:5,difficulty:'困难',diffClass:'hard',title:'最后一班电梯',
+    summary:'男人深夜走进公寓电梯，按下1楼。电梯却在他没按的楼层停下，门开后外面空无一人。他立刻知道自己要死了。为什么？',
+    soup:'深夜，男人走进公寓电梯，按下1楼。电梯运行到一半，却在没人按的楼层停下。门缓缓打开，外面走廊空无一人。男人盯着门外看了两秒，脸色惨白——他立刻知道自己必死无疑。为什么？',
+    truth:'这栋老公寓总共只有7层，根本没有8楼。电梯却显示停在8楼并开门，门外不是正常走廊，而是封死的井道夹层/水泥墙——说明电梯限速与制动已经失灵，正在冲顶。下一秒钢缆断裂，轿厢就会从井道顶部坠落，所以他知道自己必死无疑。',
+    fragment:'【残页 05】封死的水泥墙上留着五道抓痕，旁边用指甲刻着：还差五个，凑够十卷，门就会开。',
+    maxQuestions:30,passThreshold:3,
+    quickQuestions:['大楼有8层吗？','和火灾/地震有关吗？','是电梯故障吗？','和外面的人有关吗？'],
+    rules:[
+      {any:['有8楼','八楼','有八层','8层','第八层'],answer:'不是'},
+      {any:['只有7层','七层','总共7','一共7','最高7','只有七层'],answer:'是'},
+      {any:['火灾','地震','坍塌','起火','浓烟'],answer:'无关'},
+      {any:['外面的人','电梯外的人','有人按','有人恶作剧','外面有人'],answer:'不是'},
+      {any:['故障','失控','冲顶','钢缆','坠落','失灵','制动'],answer:'是'},
+      {any:['摔死','坠毁','坠井','必死','要死','会死'],answer:'是'},
+      {any:['鬼','灵异','阴间','地狱','超自然'],answer:'无关'},
+      {any:['盲人','做梦','幻觉','醉酒','精神病'],answer:'不是'},
+      {any:['门外是墙','井道','不是走廊','封死','空楼层','水泥墙'],answer:'是'},
+      {any:['按了1楼','去1楼','一楼'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'没有8楼',keywords:['只有7层','只有七层','没有8楼','没有八楼','没有第八层','最高7层']},
+      {name:'电梯故障冲顶',keywords:['故障','失控','冲顶','失灵','制动']},
+      {name:'坠落',keywords:['坠落','坠毁','坠井','钢缆断','掉下去']},
+      {name:'门外异常',keywords:['井道','水泥墙','不是走廊','封死','夹层']}
+    ]},
+
+  {id:6,difficulty:'噩梦',diffClass:'nightmare',title:'第八层的门牌',
+    summary:'清洁工在7层老公寓电梯口捡到一枚生锈的“0804”门牌。她丢进垃圾桶，第二天门牌却出现在她床头。警察砸开电梯井夹层，里面摆着一张铺好的床。为什么？',
+    soup:'清洁工在只有7层的老公寓电梯口，捡到一枚生锈的“0804”门牌。她顺手丢进垃圾桶，第二天清晨却发现门牌整整齐齐摆在自己床头。她吓得报警，警察砸开电梯井道顶部的封死夹层，里面竟摆着一张铺好的床，床头贴着同一块门牌。为什么？',
+    truth:'这栋7层公寓曾违建隐蔽的8楼夹层，后来被封死，只留电梯井道暗门。夹层里一直住着囚禁者，他故意把多余门牌放到电梯口试探清洁工；清洁工丢进垃圾桶后，他趁夜通过通风井/备用钥匙潜入她家，把门牌放回床头警告她闭嘴。警察砸开夹层发现床铺和近期生活痕迹，证实有人长期住在不存在的8楼。',
+    fragment:'【残页 06】夹层床底压着一本住户登记册，前五页被撕掉，第六页写着清洁工的名字，墨迹还没干。',
+    maxQuestions:34,passThreshold:3,
+    quickQuestions:['大楼真的有8层吗？','门牌是清洁工自己放的吗？','夹层里住着活人吗？','有人进过清洁工家吗？'],
+    rules:[
+      {any:['真的有8层','有8楼','第八层存在','有八层'],answer:'不是'},
+      {any:['违建','夹层','封死','暗门','井道'],answer:'是'},
+      {any:['清洁工自己放','自己放的','梦游','记错'],answer:'不是'},
+      {any:['进过清洁工家','潜入清洁工','进了她家','备用钥匙','通风井'],answer:'是'},
+      {any:['活人','住着人','有人住','囚禁者','凶手'],answer:'是'},
+      {any:['鬼','灵异','闹鬼','超自然','阴间'],answer:'无关'},
+      {any:['警告','威胁','试探','让她闭嘴','恐吓'],answer:'是'},
+      {any:['铺好的床','床铺','有人生活','生活痕迹'],answer:'是'},
+      {any:['清洁工死了','清洁工被杀','清洁工失踪'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'8楼是夹层',keywords:['夹层','违建','封死','暗门','井道']},
+      {name:'潜入清洁工家',keywords:['潜入','进过她家','备用钥匙','通风井','床头']},
+      {name:'夹层住着活人',keywords:['活人','住着人','凶手','囚禁者']},
+      {name:'警告/床铺痕迹',keywords:['警告','威胁','试探','床','生活痕迹']}
+    ]},
+  {id:7,difficulty:'噩梦',diffClass:'nightmare',title:'婴儿录音的B面',
+    summary:'证物室里导致男尸坠亡的“婴儿哭声”手机，断电三年却自动开机，播出一段女孩喊“叔叔放我出去”和钢缆断裂声。为什么？',
+    soup:'警局证物室里，那部录有“婴儿哭声”、间接导致阿珍案男尸坠亡的手机，明明已经断电三年，却突然自动亮屏播放新录音：先是一个小女孩哭喊“叔叔放我出去”，接着是一声电梯超载警报和刺耳的钢缆断裂声。为什么？',
+    truth:'手机并没有真正断电，而是被凶手通过井道暗线接上了备用电源，用来远程播放恐吓知情者或诱导调查方向。录音里的女孩正是红灯案后座被绑的小女孩，她被关在7层公寓电梯井夹层。电梯警报和钢缆声，是凶手启动失控电梯掩盖她挣扎求救的声音；这也说明两起案子是同一人所为。',
+    fragment:'【残页 07】录音最后两秒有一个极轻的男声报数：“第七卷已归档，还剩三个。”',
+    maxQuestions:34,passThreshold:3,
+    quickQuestions:['手机真的断电三年吗？','录音是定时播放吗？','女孩和前几个案子有关吗？','和电梯井有关吗？'],
+    rules:[
+      {any:['真的断电','断电三年','没电了','电池耗尽'],answer:'不是'},
+      {any:['备用电源','暗线','接通电源','井道线路','远程通电','改装'],answer:'是'},
+      {any:['红灯案','后座女孩','被绑女孩','绑架小女孩','同一个小女孩'],answer:'是'},
+      {any:['同一人','同一个凶手','连环'],answer:'是'},
+      {any:['井道','电梯井','夹层','电梯'],answer:'是'},
+      {any:['鬼','灵异','自动闹鬼','超自然'],answer:'无关'},
+      {any:['女孩死了','女孩已经死','尸体'],answer:'不确定'},
+      {any:['恐吓','警告','诱导','转移注意','掩盖声音'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'备用电源暗线',keywords:['备用电源','暗线','远程通电','改装','没断电']},
+      {name:'红灯案女孩',keywords:['红灯案','后座女孩','被绑女孩','绑架小女孩']},
+      {name:'关在电梯井',keywords:['电梯井','井道','夹层']},
+      {name:'同一凶手掩盖',keywords:['同一凶手','连环','掩盖','恐吓']}
+    ]},
+  {id:8,difficulty:'噩梦',diffClass:'nightmare',title:'副驾驶的呼吸',
+    summary:'红灯案小女孩获救后，警察在副驾驶脚垫下发现一部正在通话的手机，通话对象是110，司机坚持不是他的。为什么？',
+    soup:'红灯案后，警察从出租车后座底下救出被封嘴的小女孩，却在副驾驶脚垫下发现一部正在通话中的手机，屏幕显示通话对象为“110”。司机大喊手机不是他的，自己也是刚报警。警方听完通话录音后，立刻把案子并入了连环失踪案。为什么？',
+    truth:'手机是被绑小女孩趁歹徒换乘出租车时偷偷拨通110藏起来的，她不敢出声，只能让接线员一路听车内动静。通话录音里录到了下车歹徒与同伙的电话：对方催他“把货送到7层老楼，8楼夹层有人接”。这说明出租车案、阿珍案、电梯案背后是同一个井道夹层团伙。',
+    fragment:'【残页 08】录音里同伙提到了一个规则：所有进过8楼夹层的人，都会被记进第0号档案。',
+    maxQuestions:34,passThreshold:3,
+    quickQuestions:['手机是司机的吗？','手机是女孩拨的吗？','录音里有歹徒同伙吗？','和7层老楼有关吗？'],
+    rules:[
+      {any:['手机是司机的','司机的手机','司机自己的'],answer:'不是'},
+      {any:['女孩拨','小女孩拨','被绑女孩','偷偷拨','藏手机'],answer:'是'},
+      {any:['不敢说话','保持通话','听车内动静','静音','110接线'],answer:'是'},
+      {any:['同伙','电话录音','催他','把货送到'],answer:'是'},
+      {any:['7层老楼','七层公寓','老公寓','8楼夹层','井道'],answer:'是'},
+      {any:['随机','巧合','无关案件','独立案件'],answer:'不是'},
+      {any:['女孩是同伙','女孩策划','女孩骗人'],answer:'不是'},
+      {any:['鬼','灵异','超自然'],answer:'无关'}
+    ],
+    solveGroups:[
+      {name:'女孩偷拨110',keywords:['女孩拨','偷偷拨','110','藏手机']},
+      {name:'保持通话',keywords:['不敢说话','保持通话','接线员','听动静']},
+      {name:'录音同伙',keywords:['同伙','录音','把货送','电话']},
+      {name:'指向老楼连环',keywords:['7层','七层','老公寓','8楼夹层','井道','连环']}
+    ]},
+  {id:9,difficulty:'噩梦',diffClass:'nightmare',title:'名单上的第九人',
+    summary:'调查员整理前八份卷宗，发现背面都有倒计时，拼起来写着“还差两个，第9个是发现秘密的人，第10个是读档的人”。当晚，调查员在自家衣柜听到呼吸声。为什么？',
+    soup:'调查员把这八份卷宗摊在桌上，发现每份档案背面都有一行同样字迹的倒计时。按顺序拼起来写着：“还差两个。第9个是发现秘密的人，第10个是读档的人。”当晚，调查员回到卧室，听见自家衣柜里传来极轻的呼吸声。为什么？',
+    truth:'这些“卷宗”不是普通案件记录，而是8楼夹层里的凶手/幕后故意流出的诱饵档案，用来筛选追查者。前几卷死者都与7层老公寓和井道有关。调查员一路追查，已经被反向定位并跟踪；衣柜里的呼吸声说明对方已经潜入调查员家中——调查员就是名单上的“第9个”。',
+    fragment:'【残页 09】衣柜内侧刻着一行新字：“第9个已入档，只差第10个读档的人。”',
+    maxQuestions:36,passThreshold:3,
+    quickQuestions:['卷宗是警方公开档案吗？','幕后是在筛选追查者吗？','衣柜里藏着活人吗？','调查员是第9个吗？'],
+    rules:[
+      {any:['警方公开档案','普通档案','官方卷宗','偶然流传'],answer:'不是'},
+      {any:['诱饵','故意流出','筛选','引诱追查','陷阱'],answer:'是'},
+      {any:['跟踪','定位','潜入调查员','幕后'],answer:'是'},
+      {any:['衣柜里有活人','藏着人','呼吸声是人','有人躲'],answer:'是'},
+      {any:['调查员是第9个','他是第9个','第9个是我','发现秘密的人'],answer:'是'},
+      {any:['鬼','灵异','风声','幻觉','动物'],answer:'不是'},
+      {any:['警察保护','在警局','绝对安全'],answer:'不是'},
+      {any:['第10个','读档的人','玩家'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'诱饵筛选',keywords:['诱饵','故意流出','筛选','引诱','陷阱']},
+      {name:'跟踪潜入',keywords:['跟踪','定位','潜入','幕后']},
+      {name:'衣柜活人',keywords:['衣柜里有活人','藏着人','呼吸声是人','有人躲']},
+      {name:'调查员第9个',keywords:['第9个','发现秘密的人','调查员']}
+    ]},
+  {id:10,difficulty:'噩梦',diffClass:'nightmare',title:'井道尽头',
+    summary:'男人被反锁在7层公寓电梯里，轿厢一直上行，从7跳到8又跳到0。门开时前九卷死者站在门外，下一秒坠落，他在废墟里摸到手机，屏幕是正在录制的海龟汤界面。为什么？',
+    soup:'男人被反锁在7层公寓的电梯里，轿厢却一直在上行，显示屏从7跳到8，又跳到0。门打开时，他看见前九份卷宗里的死者都站在门外静静看着他。下一秒电梯坠落，他在废墟里摸到自己的手机，屏幕亮着——上面是正在录制的海龟汤游戏界面。为什么？',
+    truth:'男人就是一路追查的“第10个读档的人”，也是幕后筛选的最后一环。这栋楼没有8楼，8楼是井道顶部的封死夹层，堆着历任失踪者/死者的尸体与记忆。电梯冲顶坠落让他也掉进同一夹层。手机上的海龟汤界面说明：所谓游戏，其实是幕后把井道惨案包装成谜题，借玩家的推理补全真相、把自己写进第0号档案。',
+    fragment:'【终章钥匙】十卷拼合完成。第0号卷宗已经浮现：门牌0804，电梯显示8楼。',
+    maxQuestions:38,passThreshold:4,
+    quickQuestions:['大楼真的有8楼吗？','门外的死者是真的吗？','男人是第10个读档的人吗？','手机和幕后有关吗？'],
+    rules:[
+      {any:['真的有8楼','有8层','第八层存在'],answer:'不是'},
+      {any:['井道顶部','夹层','封死','冲顶','没有8楼'],answer:'是'},
+      {any:['死者是真的','尸体','死者站在门外','幻觉'],answer:'是'},
+      {any:['第10个','读档的人','玩家','调查员本人'],answer:'是'},
+      {any:['幕后','诱饵','筛选','游戏界面','伪装成谜题'],answer:'是'},
+      {any:['只是鬼','纯灵异','做梦','精神病','和案子无关'],answer:'不是'},
+      {any:['电梯坠落','钢缆断裂','坠井','必死'],answer:'是'},
+      {any:['男人没事','安全获救','活下来'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'8楼井道夹层',keywords:['井道','顶部','夹层','没有8楼','封死']},
+      {name:'前九卷死者',keywords:['死者','尸体','记忆','前九卷']},
+      {name:'第10个读档人',keywords:['第10个','读档','玩家','调查员']},
+      {name:'幕后包装谜题',keywords:['幕后','诱饵','筛选','游戏界面','补全']}
+    ]},
+  {id:0,difficulty:'终章',diffClass:'nightmare',title:'第 0 号卷宗 · 隐藏终章',
+    summary:'十份卷宗全部翻开后，最后一页浮现你的昵称。主持人问：“你拼出了他们的死，那你还记得自己是怎么走进这栋只有7层的公寓的吗？”',
+    soup:'十份卷宗全部翻开后，最后一页浮现出你的上榜昵称。一个低沉的声音从电梯井道里传来：“你拼出了他们的死，那你还记得自己是怎么走进这栋只有7层的公寓的吗？门牌0804，电梯显示8楼。”你低头看见自己手里握着的不是笔，而是一枚生锈的0804门牌。为什么？',
+    truth:'老公寓根本没有8楼，也没有0804。所谓“第8层”是电梯井道顶部被封死的夹层，也是历任失踪者尸体与记忆堆积的地方。井道里的怨念把死亡拆成十碗“海龟汤”，借无数玩家的推理补齐真相；当玩家通关十卷并进入第0号卷宗，就已经替它把“第10个名字”补齐。屏幕上显示的“第一辑结案”，其实是档案室重新上锁——只要还有人继续提问，循环就不会结束。',
+    fragment:'【档案封存】第一辑已结案。1～10卷仍可自由重审，残页回廊已永久保留。',
+    maxQuestions:20,passThreshold:2,
+    quickQuestions:['公寓真的有8楼吗？','井道里的是活人吗？','玩家被写进名单了吗？','游戏结束了吗？'],
+    rules:[
+      {any:['真的有8楼','有0804','第八层存在'],answer:'不是'},
+      {any:['井道里是活人','还活着','活人吗'],answer:'不是'},
+      {any:['受害者','第一个死者','被封进井道','夹层'],answer:'是'},
+      {any:['玩家写进','名字进名单','第10个名字','被记录'],answer:'是'},
+      {any:['游戏结束了吗','彻底结束','不能玩了','删档'],answer:'不是'},
+      {any:['循环','继续提问','重新上锁','档案封存'],answer:'是'},
+      {any:['全是假的','没有死过人','纯恶作剧'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'没有8楼井道夹层',keywords:['没有8楼','井道','夹层','0804不存在']},
+      {name:'井道怨念受害者',keywords:['怨念','第一个受害者','封进井道','非活人']},
+      {name:'玩家写进名单',keywords:['玩家','第10个','名单','写进','补齐']},
+      {name:'第一辑封存循环',keywords:['第一辑','封存','重审','循环','没有结束']}
+    ]},
+
+  /* ============ 第二季：双溪仁华校 ============ */
+  {id:11,difficulty:'简单',diffClass:'easy',title:'早会多点了一个名',
+    summary:'双溪仁华校早会点名，班主任点到转学生的名字时无人应答。老师抬头看了一眼花名册，脸色瞬间惨白。第二天早会，花名册上又多出一行陌生名字。为什么？',
+    soup:'双溪仁华校早会点名，班主任点到转学生的名字时无人应答。老师抬头看了一眼花名册，脸色瞬间惨白。第二天早会，花名册上又多出一行陌生名字。为什么？',
+    truth:'转学生早已在旧教学楼井道事故中死亡，学校为了掩盖事故，仍把他留在花名册上装作家属已转学。但旧校舍的规则怪谈生效：花名册每天会自动多出一行“值夜生”名字，老师知道点到的死人不能应到，而多出的名字意味着下一个值夜生已被选中。老师害怕的是自己或班里学生已被写进点名册。',
+    fragment:'【残页 11】花名册最后一页的旧校产编号：0804。',
+    maxQuestions:18,passThreshold:2,
+    quickQuestions:['转学生还活着吗？','和旧教学楼有关吗？','名单会自动增加吗？','老师在害怕被点名吗？'],
+    rules:[
+      {any:['转学生还活着','转学生活着','转学生没死','他在上课'],answer:'不是'},
+      {any:['旧教学楼','旧校舍','井道','事故','夹层'],answer:'是'},
+      {any:['自动增加','多出一行','名单规则','花名册自动'],answer:'是'},
+      {any:['害怕被点名','自己被写','学生被写','值夜名单'],answer:'是'},
+      {any:['生病请假','转学走了','恶作剧','写错名字'],answer:'不是'},
+      {any:['鬼','怨灵','诅咒','规则怪谈'],answer:'是'},
+      {any:['警察','警方调查'],answer:'无关'}
+    ],
+    solveGroups:[
+      {name:'转学生已死',keywords:['已死','事故死亡','不是活着']},
+      {name:'旧校舍井道事故',keywords:['旧教学楼','旧校舍','井道','事故','夹层']},
+      {name:'花名册自动增名',keywords:['自动增加','多出一行','花名册','名单']},
+      {name:'值夜点名规则',keywords:['值夜','点名','老师害怕','被写']}
+    ]},
+  {id:12,difficulty:'中等',diffClass:'medium',title:'第十三号储物柜',
+    summary:'旧校舍只有十二个储物柜，学生却总在柜缝里收到“13号柜”的纸条，上面写着：熄灯前把湿校服穿上。有人没照做，第二天在旧楼醒来，身上穿着别人的湿校服。为什么？',
+    soup:'双溪仁华校旧校舍只有十二个储物柜，学生却总在柜缝里收到“13号柜”的纸条，上面写着：熄灯前把湿校服穿上。有人没照做，第二天在旧楼醒来，身上穿着别人的湿校服。为什么？',
+    truth:'第十三号储物柜原本存在，后来被砌进墙里，后面连着旧井道通风口。当年有学生被霸凌锁在柜后夹层死亡，怨灵规则是：收到纸条的人必须在熄灯前穿湿校服代替他值夜，否则会被拉进夹层当替身。湿校服是井道渗水和旧值夜生留下的。',
+    fragment:'【残页 12】被砌死的13号柜内侧刻着：代我答到，代我毕业。',
+    maxQuestions:24,passThreshold:3,
+    quickQuestions:['真的有13号柜吗？','和霸凌有关吗？','湿校服是怨灵规则吗？','没照做会被换替身吗？'],
+    rules:[
+      {any:['真的有13号柜','有十三个柜','十三号柜存在'],answer:'不是'},
+      {any:['砌进墙里','墙里','夹层','封死','旧井道'],answer:'是'},
+      {any:['霸凌','锁在柜','欺负','同学害'],answer:'是'},
+      {any:['湿校服是规则','穿上替身','代他值夜','怨灵规则'],answer:'是'},
+      {any:['没照做','不穿','不听','拒绝'],answer:'会被拉走'},
+      {any:['恶作剧','有人藏柜','老师安排'],answer:'不是'},
+      {any:['鬼','怨灵','诅咒','规则怪谈'],answer:'是'},
+      {any:['家长','转学'],answer:'无关'}
+    ],
+    solveGroups:[
+      {name:'13号柜封墙',keywords:['砌进墙','夹层','封死','井道']},
+      {name:'霸凌致死',keywords:['霸凌','锁在柜','同学害','死亡']},
+      {name:'湿校服替身规则',keywords:['湿校服','替身','代他值夜','规则']},
+      {name:'违者被拉走',keywords:['没照做','拉走','替身','穿湿校服']}
+    ]},
+  {id:13,difficulty:'中等',diffClass:'medium',title:'音乐室的第三只手',
+    summary:'放学后音乐室钢琴自己响起，监控里只看到琴键按下，没有人。保安冲进去时，钢琴上放着一只旧白手套，手腕处写着“还差一个和弦”。为什么？',
+    soup:'双溪仁华校放学后，音乐室钢琴自己响起，监控里只看到琴键按下，没有人。保安冲进去时，钢琴上放着一只旧白手套，手腕处写着“还差一个和弦”。为什么？',
+    truth:'音乐室天花板夹层连着旧井道，旧校工曾用录音装置和机关线制造“鬼弹琴”，防止别人发现夹层入口。但校园规则怪谈也真的存在：放学铃后必须弹完“第三只手”和弦，否则值夜生会来点名。白手套是上一任值夜生留下的标记，暗示还差一个人补位。',
+    fragment:'【残页 13】钢琴夹层里藏着旧教学楼结构图：8楼位置被涂黑。',
+    maxQuestions:24,passThreshold:3,
+    quickQuestions:['钢琴是录音机关吗？','天花板夹层有人吗？','和值夜生规则有关吗？','白手套代表还差替身吗？'],
+    rules:[
+      {any:['录音','机关','自动弹','播放器','线拉'],answer:'是'},
+      {any:['天花板','夹层','井道','通风口'],answer:'是'},
+      {any:['值夜生','值夜规则','放学铃','点名'],answer:'是'},
+      {any:['白手套','还差一个','替身','补位'],answer:'是'},
+      {any:['真鬼弹琴','钢琴成精','没有人操作也没有机关'],answer:'不是'},
+      {any:['恶作剧','学生躲着弹','老师弹'],answer:'不是'},
+      {any:['怨灵','规则怪谈','诅咒'],answer:'是'},
+      {any:['夹层有学生','夹层有活人'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'录音机关假弹',keywords:['录音','机关','播放器','自动弹']},
+      {name:'天花板夹层井道',keywords:['天花板','夹层','井道','通风口']},
+      {name:'放学弹琴规则',keywords:['放学铃','值夜规则','点名','第三只手']},
+      {name:'白手套缺替身',keywords:['白手套','还差一个','替身','补位']}
+    ]},
+  {id:14,difficulty:'中等',diffClass:'medium',title:'借书卡上的毕业生',
+    summary:'图书馆一本缺页校史里，夹着十年前的借书卡，借阅人全是早已毕业甚至失踪的学生。最新一张卡上，写着今天值日生的名字，日期却是明天。为什么？',
+    soup:'双溪仁华校图书馆一本缺页校史里，夹着十年前的借书卡，借阅人全是早已毕业甚至失踪的学生。最新一张卡上，写着今天值日生的名字，日期却是明天。为什么？',
+    truth:'缺页校史记录的是旧校舍前身7层公寓和8楼违建夹层。学校为掩盖事故，让管理员用旧学生名义借走并销毁校史页。规则怪谈：凡是借阅校史并看到8楼记录的人，名字会提前一天出现在下一张借书卡上，成为新的值夜生。值日生明天会被安排去旧楼“值夜”。',
+    fragment:'【残页 14】校史残页写着：双溪仁华校旧楼，原为七层公寓，八层未登记。',
+    maxQuestions:26,passThreshold:3,
+    quickQuestions:['借书卡是伪造的吗？','校史被故意销毁吗？','和8楼夹层有关吗？','值日生明天会被值夜吗？'],
+    rules:[
+      {any:['借书卡是伪造','假的借书卡','随便写的'],answer:'不是'},
+      {any:['校史被销毁','故意撕页','掩盖','管理员'],answer:'是'},
+      {any:['8楼','八楼','夹层','旧公寓','七层公寓'],answer:'是'},
+      {any:['值日生明天','会被值夜','写进名单','提前一天'],answer:'是'},
+      {any:['借书卡恶作剧','学生乱写'],answer:'不是'},
+      {any:['怨灵','规则怪谈','诅咒'],answer:'是'},
+      {any:['学校新楼','普通图书馆'],answer:'无关'}
+    ],
+    solveGroups:[
+      {name:'旧公寓8楼记录',keywords:['旧公寓','七层公寓','8楼','八楼','夹层']},
+      {name:'学校销毁掩盖',keywords:['销毁','撕页','掩盖','管理员']},
+      {name:'名字提前出现',keywords:['提前一天','借书卡','名字']},
+      {name:'值日生被值夜',keywords:['值日生','值夜','写进名单']}
+    ]},
+  {id:15,difficulty:'困难',diffClass:'hard',title:'熄灯后的查寝声',
+    summary:'旧校舍宿舍熄灯后，宿管会沿床板逐个敲过去。某晚敲到一张空床时，里面传出“到”。第二天，空床被单是湿的，床底通风口挂着半枚0804门牌。为什么？',
+    soup:'双溪仁华校旧校舍宿舍熄灯后，宿管会沿床板逐个敲过去。某晚敲到一张空床时，里面传出“到”。第二天，空床被单是湿的，床底通风口挂着半枚0804门牌。为什么？',
+    truth:'查寝规则是“宿管必须敲完所有床位，若空床无人应，最后一个答到的人就要补位值夜”。那张空床下连着旧井道通风夹层，曾经的值夜生掉进去。怨灵借空床答“到”，把名字登记进值夜名单；湿被单是井道渗水，0804门牌是旧公寓遗留。',
+    fragment:'【残页 15】查寝表最后一栏写着：第13床，值夜生已到。',
+    maxQuestions:30,passThreshold:3,
+    quickQuestions:['空床下面通井道吗？','查寝有补位规则吗？','答到的是怨灵吗？','最后一个答到的人会替值夜吗？'],
+    rules:[
+      {any:['空床下面通井道','通风夹层','井道','通风口'],answer:'是'},
+      {any:['查寝补位','最后一个答到','补位值夜','查寝规则'],answer:'是'},
+      {any:['怨灵','借空床','鬼答到','死人答到'],answer:'是'},
+      {any:['最后一个答到','替值夜','补位','替身'],answer:'是'},
+      {any:['有人躲床底','活人答到','同学恶作剧'],answer:'不是'},
+      {any:['0804','门牌'],answer:'是'},
+      {any:['纯粹风声','宿管听错'],answer:'不是'},
+      {any:['规则怪谈','诅咒'],answer:'是'}
+    ],
+    solveGroups:[
+      {name:'空床连井道',keywords:['空床','井道','通风夹层','通风口']},
+      {name:'查寝补位规则',keywords:['查寝','补位','最后一个答到','规则']},
+      {name:'怨灵答到登记',keywords:['怨灵','答到','名单','鬼']},
+      {name:'0804门牌渗水',keywords:['0804','门牌','湿被单','渗水']}
+    ]},
+  {id:16,difficulty:'困难',diffClass:'hard',title:'镜子里的放学铃',
+    summary:'旧楼走廊的镜子在放学铃响后，会映出多一个穿旧校服的人影。校工用红布把镜子蒙住，第二天红布却被从里面掀开，镜面写着：别剪我的名字。为什么？',
+    soup:'双溪仁华校旧楼走廊的镜子在放学铃响后，会映出多一个穿旧校服的人影。校工用红布把镜子蒙住，第二天红布却被从里面掀开，镜面写着：别剪我的名字。为什么？',
+    truth:'镜子后面是单向玻璃和旧井道夹层通道，学校曾用来藏违规改建与事故证据。规则怪谈：放学铃后不能照镜子，否则会被替身记住脸和名字；红布能暂时遮住，但若名单上名字被剪掉，怨灵会从镜后通道出来索名。镜面字是警告校方不要销毁值夜生名单。',
+    fragment:'【残页 16】镜后通道尽头刻着：名单少一个，镜里多一个。',
+    maxQuestions:32,passThreshold:3,
+    quickQuestions:['镜子后面有通道吗？','和井道夹层有关吗？','照镜子会被记住名字吗？','学校想剪掉名单吗？'],
+    rules:[
+      {any:['镜子后面有通道','单向玻璃','镜后走廊','通道'],answer:'是'},
+      {any:['井道','夹层','旧楼','违规改建'],answer:'是'},
+      {any:['照镜子','记住名字','被替身记名','放学铃后照镜'],answer:'是'},
+      {any:['学校想剪名单','销毁名单','剪掉名字','校工'],answer:'是'},
+      {any:['纯镜子反光','学生影子','镜头脏'],answer:'不是'},
+      {any:['怨灵','规则怪谈','索名','替身'],answer:'是'},
+      {any:['有人站镜后','活人'],answer:'不是'},
+      {any:['校方完全不知情','没掩盖'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'镜后单向玻璃通道',keywords:['单向玻璃','镜后','通道','镜子后面']},
+      {name:'连井道夹层',keywords:['井道','夹层','旧楼']},
+      {name:'照镜记名规则',keywords:['照镜','记住名字','放学铃','替身']},
+      {name:'剪名单多替身',keywords:['剪名单','销毁名单','索名','多一个']}
+    ]},
+  {id:17,difficulty:'困难',diffClass:'hard',title:'医务室的第八张病床',
+    summary:'校医室明明只有七张病床，夜里值班校医却数出第八张，上面躺着穿旧校服的人。校医不敢开灯，第二天药柜暗格里多了一枚0804门牌。为什么？',
+    soup:'双溪仁华校校医室明明只有七张病床，夜里值班校医却数出第八张，上面躺着穿旧校服的人。校医不敢开灯，第二天药柜暗格里多了一枚0804门牌。为什么？',
+    truth:'旧井道事故的伤者曾被偷偷藏在医务室隔间，隔间后就是电梯夹层入口。规则怪谈：夜里数床只能数到七，数到八就会被第八张床收治，成为新值夜生。校医知道规则，不敢开灯；0804门牌是夹层里被带出来的旧物，警告名单又更新了。',
+    fragment:'【残页 17】病历本最后一页：第八床，无名值夜生，死亡日期空白。',
+    maxQuestions:32,passThreshold:3,
+    quickQuestions:['真的有第八张床吗？','隔间后通井道吗？','数到八会被收治吗？','0804门牌是夹层旧物吗？'],
+    rules:[
+      {any:['真的有第八张床','第八床存在','多一张病床'],answer:'不是'},
+      {any:['隔间后通井道','井道','夹层入口','电梯夹层'],answer:'是'},
+      {any:['数到八','被收治','第八床','值夜生'],answer:'是'},
+      {any:['0804','门牌','夹层旧物'],answer:'是'},
+      {any:['校医眼花','学生装病','普通病人'],answer:'不是'},
+      {any:['旧校服的人','怨灵','规则怪谈'],answer:'是'},
+      {any:['校医数错','只有七张'],answer:'不是'},
+      {any:['开灯就没事','没有规则'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'第八床值夜生',keywords:['第八床','无名','值夜生','多一张']},
+      {name:'隔间通井道',keywords:['隔间','井道','夹层入口']},
+      {name:'数床收治规则',keywords:['数到八','收治','不敢开灯','规则']},
+      {name:'0804门牌更新',keywords:['0804','门牌','夹层']}
+    ]},
+  {id:18,difficulty:'噩梦',diffClass:'nightmare',title:'天台上的毕业彩排',
+    summary:'毕业彩排时，天台围栏边多站着一个学生。老师死死按住所有人，命令“绝对不许抬头看”。铃声一响，那个学生不见了，天台水泥地上多出一串湿脚印，走向旧电梯井顶。为什么？',
+    soup:'双溪仁华校毕业彩排时，天台围栏边多站着一个学生。老师死死按住所有人，命令“绝对不许抬头看”。铃声一响，那个学生不见了，天台水泥地上多出一串湿脚印，走向旧电梯井顶。为什么？',
+    truth:'天台下方就是旧电梯井顶部封死夹层。当年有学生被叫上天台彩排，实际因霸凌/掩盖被逼坠入井道，学校伪装成失踪。规则怪谈：彩排时若抬头看见多出的人并指认，他会顶替你的毕业位置；不抬头就能避开点名。湿脚印是井道怨灵上来找替身的痕迹。',
+    fragment:'【残页 18】天台围栏内侧刻着：别抬头，别应声，别数人。',
+    maxQuestions:34,passThreshold:3,
+    quickQuestions:['天台下面通旧电梯井吗？','多出来的学生是怨灵吗？','抬头看会被顶替吗？','和坠楼掩盖有关吗？'],
+    rules:[
+      {any:['天台下面通旧电梯井','井道顶部','电梯井','夹层'],answer:'是'},
+      {any:['多出来的是怨灵','怨灵','坠楼死者','旧学生'],answer:'是'},
+      {any:['抬头看','被顶替','指认','毕业位置'],answer:'是'},
+      {any:['坠楼掩盖','霸凌','失踪','学校掩盖'],answer:'是'},
+      {any:['普通学生迟到','摄影失误','看错了'],answer:'不是'},
+      {any:['别抬头','规则怪谈','诅咒'],answer:'是'},
+      {any:['湿脚印是水','下雨'],answer:'不是'},
+      {any:['没有死过人'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'天台连井道顶',keywords:['天台','电梯井顶','井道','夹层']},
+      {name:'坠楼失踪掩盖',keywords:['坠楼','霸凌','失踪','掩盖']},
+      {name:'别抬头规则',keywords:['别抬头','指认','顶替','规则']},
+      {name:'怨灵找替身',keywords:['怨灵','湿脚印','替身','毕业']}
+    ]},
+  {id:19,difficulty:'噩梦',diffClass:'nightmare',title:'校史室的第八层',
+    summary:'校史室平面图标着六层教学楼，旧校史却记载“八楼值夜生宿舍”。管理员翻到那一页时，墙上名单自动多出他的名字。他当晚逃出学校，却在旧楼电梯里看到楼层显示“8”。为什么？',
+    soup:'双溪仁华校校史室平面图标着六层教学楼，旧校史却记载“八楼值夜生宿舍”。管理员翻到那一页时，墙上名单自动多出他的名字。他当晚逃出学校，却在旧楼电梯里看到楼层显示“8”。为什么？',
+    truth:'旧校舍原为7层公寓改造，8楼是封死的违建夹层，改成教学楼后平面图只画六层以掩盖。校史室保留了值夜生名单，规则怪谈：看到第八层记录的人，名字会立即被写进名单，并被旧电梯强制送到8楼夹层。管理员成了新值夜生。',
+    fragment:'【残页 19】校史最后一页：第八层没有教室，只有值夜生床铺和一面名单墙。',
+    maxQuestions:36,passThreshold:3,
+    quickQuestions:['学校原来有八层吗？','第八层是封死夹层吗？','看校史会被写名单吗？','电梯会送去8楼吗？'],
+    rules:[
+      {any:['原来有八层','有第八层','第八层存在'],answer:'是'},
+      {any:['第八层是夹层','封死夹层','违建','没有教室'],answer:'是'},
+      {any:['看校史','写进名单','看到记录','名字被写'],answer:'是'},
+      {any:['电梯送8楼','送到夹层','强制送到','显示8'],answer:'是'},
+      {any:['平面图是假的','六层是真的','只有六层'],answer:'不是'},
+      {any:['管理员眼花','电梯坏了','恶作剧'],answer:'不是'},
+      {any:['怨灵','规则怪谈','名单墙'],answer:'是'},
+      {any:['校史写错','印刷错误'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'原7层公寓8楼夹层',keywords:['7层公寓','第八层','夹层','违建']},
+      {name:'平面图掩盖',keywords:['平面图','六层','掩盖','没有教室']},
+      {name:'看记录入名单',keywords:['看校史','看到记录','写进名单']},
+      {name:'电梯送8楼值夜',keywords:['电梯','显示8','送到','值夜生']}
+    ]},
+  {id:20,difficulty:'噩梦',diffClass:'nightmare',title:'毕业照上的多余人',
+    summary:'双溪仁华校每届毕业照上都会多出一个没人认识的学生，历任校长都命令把那人剪掉。今年拍照时，摄影师突然大喊：“别动！镜头里多出来的那个……他穿着旧校服，胸口别着0804。”为什么？',
+    soup:'双溪仁华校每届毕业照上都会多出一个没人认识的学生，历任校长都命令把那人剪掉。今年拍照时，摄影师突然大喊：“别动！镜头里多出来的那个……他穿着旧校服，胸口别着0804。”为什么？',
+    truth:'多出来的是井道第一个事故死者怨灵。规则怪谈：每一届他都要“毕业”一次，学校若把他的脸从照片剪掉，他就会从当届值夜生名单里带走一个人补进照片；若保留，则名单暂时稳定。校长们一直选择剪掉掩盖。摄影师看到的是即将被带走的预兆。',
+    fragment:'【终章钥匙·贰】十卷拼齐。第二季值夜名单已浮现：双溪仁华校旧楼，第八层，0804。',
+    maxQuestions:38,passThreshold:4,
+    quickQuestions:['多出来的是第一个死者吗？','剪掉照片会带走值夜生吗？','和值夜名单有关吗？','每届都会多一人吗？'],
+    rules:[
+      {any:['第一个死者','最早死的','井道第一个受害者','旧事故死者'],answer:'是'},
+      {any:['剪掉照片','带走值夜生','补进照片','剪脸'],answer:'是'},
+      {any:['值夜名单','值夜生','名单'],answer:'是'},
+      {any:['每届都会多一人','每届毕业照','多出来一个'],answer:'是'},
+      {any:['普通合影失误','摄影师看错','学生乱入'],answer:'不是'},
+      {any:['0804','旧校服'],answer:'是'},
+      {any:['怨灵','规则怪谈','诅咒'],answer:'是'},
+      {any:['多出来的是活人','校长安排的'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'第一个井道死者',keywords:['第一个死者','井道','旧事故','最早']},
+      {name:'每届毕业规则',keywords:['每届','毕业照','多一人','毕业']},
+      {name:'剪照片带走值夜生',keywords:['剪掉','照片','带走','值夜生']},
+      {name:'0804名单预兆',keywords:['0804','旧校服','名单','预兆']}
+    ]},
+  {id:100,difficulty:'终章',diffClass:'nightmare',title:'第 0 号卷宗 · 第二版：值夜名单',
+    summary:'十一到二十份卷宗摊开后，双溪仁华校旧楼的平面图自动叠回七层公寓。广播响起：“第一季你们记住了那栋楼的死，第二季该记住这所学校了。值夜名单还差最后一个答到的人——你叫什么？”',
+    soup:'十一到二十份卷宗摊开后，双溪仁华校旧楼的平面图自动叠回七层公寓。广播里传来冰冷声音：“第一季你们记住了那栋楼的死，第二季该记住这所学校了。值夜名单还差最后一个答到的人——你叫什么？”你低头看见自己的上榜昵称，正被一笔一画写进值夜生点名册。为什么？',
+    truth:'双溪仁华校旧楼就是第一季7层公寓改建。8楼井道夹层从未消失，只是被封进新校舍墙体；门牌0804变成旧校产编号。历届校园事故、霸凌坠楼、井道死亡的学生怨念形成“值夜规则”和值夜点名册。学校用早会点名、查寝、校史、毕业照维持掩盖，而所谓海龟汤游戏，是井道怨念借玩家推理补全名单。玩家通关第二季十卷并进入第0号卷宗第二版，就替名单补上了最后一个“读档人”。第二辑封存后，1～20卷仍可重审，循环继续。',
+    fragment:'【第二辑封存】第 0 号卷宗·第二版已封存。1～20 卷仍可重审，测试版继续迭代。',
+    maxQuestions:22,passThreshold:2,
+    quickQuestions:['旧楼就是第一季公寓吗？','怨灵是历届死者吗？','玩家被写进名单了吗？','第二辑结束但还能重审吗？'],
+    rules:[
+      {any:['旧楼就是第一季公寓','同一栋楼','公寓改建','双溪仁华校旧楼'],answer:'是'},
+      {any:['怨灵是历届死者','学生怨念','事故死者集合'],answer:'是'},
+      {any:['玩家被写进','昵称写进','最后一个','读档人'],answer:'是'},
+      {any:['第二辑结束','还能重审','封存后重审','游戏彻底结束'],answer:'还能重审'},
+      {any:['完全无关','独立故事','不在同一栋楼'],answer:'不是'},
+      {any:['没有怨灵','纯粹人为'],answer:'不是'},
+      {any:['删档','不能再玩','彻底关闭'],answer:'不是'}
+    ],
+    solveGroups:[
+      {name:'旧楼=第一季公寓井道',keywords:['同一栋楼','公寓改建','旧楼','井道']},
+      {name:'怨灵=历届死者怨念',keywords:['怨灵','历届死者','怨念','事故学生']},
+      {name:'玩家写入值夜名单',keywords:['玩家','昵称','最后一个','写进名单']},
+      {name:'第二辑封存可重审',keywords:['第二辑','封存','重审','循环']}
+    ]}
+];
+
+const views={cover:document.getElementById('coverView'),select:document.getElementById('selectView'),game:document.getElementById('gameView'),leaderboard:document.getElementById('leaderboardView'),teamEntry:document.getElementById('teamEntryView'),teamLobby:document.getElementById('teamLobbyView'),teamGame:document.getElementById('teamGameView')};
+const levelGrid=document.getElementById('levelGrid');
+const modalMask=document.getElementById('modalMask');
+const modalBox=document.getElementById('modalBox');
+let boardPollTimer=null;
+
+function showView(name){
+  Object.keys(views).forEach(k=>views[k].classList.remove('active'));
+  if(views[name]) views[name].classList.add('active');
+  if(name!=='leaderboard') stopBoardPolling();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function normalizeText(str){
+  return String(str||'').replace(/[\uFF01-\uFF5E]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
+    .toLowerCase().replace(/[，。！？、；：""''（）()\[\]{}《》<>·—\-_...!?,.;:\s]/g,'').trim();
+}
+function escapeHtml(str){
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function getLevel(id){ return LEVELS.find(l=>Number(l.id)===Number(id))||LEVELS[0]; }
+function isMetaLevel(id){ const n=Number(id); return n===0||n===100; }
+function isLevelUnlocked(id){
+  const n=Number(id);
+  if(progress.debugAll) return true;
+  if(n===0) return firstSeasonDone();
+  if(n===100) return secondSeasonDone();
+  if(n>=1&&n<=10) return n<=progress.unlockedMax;
+  if(n===11) return !!progress.completed[0] || progress.unlockedMax>=11;
+  if(n>=12&&n<=20) return progress.unlockedMax>=n;
+  return false;
+}
+function formatDuration(ms){
+  const total=Math.max(0,Number(ms)||0);
+  const m=Math.floor(total/60000), s=Math.floor((total%60000)/1000), t=Math.floor((total%1000)/100);
+  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+t;
+}
+function showModal(html,isMeta){
+  modalBox.innerHTML=html;
+  modalBox.classList.toggle('meta-modal',!!isMeta);
+  modalMask.classList.add('show');
+}
+function closeModal(){ modalMask.classList.remove('show'); modalBox.innerHTML=''; modalBox.classList.remove('meta-modal'); }
+modalMask.addEventListener('click',e=>{ if(e.target===modalMask) closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&modalMask.classList.contains('show')) closeModal(); });
+
+const SMALLTALK_RE=/^(你好|您好|在吗|在不在|喂|哈喽|hello|hi|嗨|测试|你是谁|主持人|你是gay吗|gay吗|哈哈|呵呵|嗯|哦|好的|谢谢|？|\?)$/i;
+const QUESTION_HINT_RE=/(吗|呢|是不是|是否|有没有|会不会|能不能|可不可以|难道|什么|为什么|为何|怎么|怎样|谁|哪|哪里|哪儿|几|多少|如何|有关|相关)/;
+function stripQuestionNegations(norm){
+  const s=norm.replace(/是不是/g,'是').replace(/是否/g,'').replace(/有没有/g,'有').replace(/会不会/g,'会').replace(/能不能/g,'能').replace(/可不可以/g,'可以').replace(/难道/g,'');
+  const negated=/(不是|没有|并非|未曾|从未|不曾|无关|不相关|不可能|不会|不能|没|无|非|未)/.test(s);
+  return {text:s,negated};
+}
+function isComplexOrHypothetical(raw){
+  if(raw.length>65) return true;
+  if((raw.match(/[?？]/g)||[]).length>=2) return true;
+  if(raw.length>35&&/[。；;]/.test(raw)) return true;
+  if(raw.length>42&&/(如果|假如|假设|或者|同时|火灾|地震|坍塌|必死)/.test(raw)) return true;
+  return false;
+}
+function matchRule(level,raw){
+  const norm=normalizeText(raw), stripped=stripQuestionNegations(norm), text=stripped.text;
+  let best=null,bestScore=0;
+  for(const rule of level.rules){
+    let score=0;
+    for(const kw of rule.any){
+      const k=normalizeText(kw);
+      if(k&&text.includes(k)) score+=k.length;
+    }
+    if(score>bestScore){bestScore=score;best=rule;}
+  }
+  if(!best) return {matched:false,norm};
+  let answer=best.answer;
+  if(stripped.negated&&(answer==='是'||answer==='不是')) answer=answer==='是'?'不是':'是';
+  return {matched:true,answer,ruleId:best.id||'',norm};
+}
+function checkSolve(level,rawText){
+  const norm=normalizeText(rawText);
+  if(!norm||norm.length<4) return {passed:false,hitCount:0,total:level.solveGroups.length,tooShort:true};
+  let hitCount=0; const hitNames=[];
+  level.solveGroups.forEach(g=>{
+    const hit=g.keywords.some(kw=>norm.includes(normalizeText(kw)));
+    if(hit){hitCount++;hitNames.push(g.name);}
+  });
+  return {passed:hitCount>=level.passThreshold,hitCount,total:level.solveGroups.length,hitNames};
+}
+
+/* 排行榜写入 */
+async function recordSoloLeaderboard(levelId,durationMs,questionCount){
+  if(!sb||isMetaLevel(levelId)) return;
+  const nickname=getSavedNickname(); if(!nickname) return;
+  try{
+    const {data:existing}=await sb.from('leaderboard_best').select('*').eq('mode','solo').eq('level_id',levelId).eq('record_key',PLAYER_ID).maybeSingle();
+    const nowIso=new Date().toISOString();
+    const payload={mode:'solo',level_id:levelId,record_key:PLAYER_ID,display_name:nickname,members:[nickname],duration_ms:durationMs,question_count:questionCount,updated_at:nowIso};
+    if(!existing){payload.created_at=nowIso;await sb.from('leaderboard_best').insert(payload);}
+    else if(durationMs<Number(existing.duration_ms)) await sb.from('leaderboard_best').update(payload).eq('id',existing.id);
+  }catch(e){}
+}
+function getTeamMemberNames(room){
+  const arr=Array.isArray(room.players)?room.players.map(p=>p&&p.name).filter(Boolean):[];
+  if(room.host_name&&!arr.includes(room.host_name)) arr.unshift(room.host_name);
+  return arr;
+}
+async function recordTeamLeaderboard(room,durationMs,questionCount){
+  if(!sb||!room||isMetaLevel(room.level_id)) return;
+  try{
+    const members=getTeamMemberNames(room), nowIso=new Date().toISOString();
+    const payload={mode:'team',level_id:Number(room.level_id)||1,record_key:room.code,display_name:room.host_name||members[0]||'未知主审',members,duration_ms:durationMs,question_count:questionCount,updated_at:nowIso};
+    const {data:existing}=await sb.from('leaderboard_best').select('*').eq('mode','team').eq('level_id',payload.level_id).eq('record_key',room.code).maybeSingle();
+    if(!existing){payload.created_at=nowIso;await sb.from('leaderboard_best').insert(payload);}
+    else if(durationMs<Number(existing.duration_ms)) await sb.from('leaderboard_best').update(payload).eq('id',existing.id);
+  }catch(e){}
+}
+async function upsertFunRecord(category,value,levelId,onlyIfGreater){
+  if(!sb) return; const nickname=getSavedNickname(); if(!nickname) return;
+  try{
+    const {data:existing}=await sb.from('leaderboard_fun').select('*').eq('category',category).eq('record_key',PLAYER_ID).maybeSingle();
+    const nowIso=new Date().toISOString();
+    if(!existing) await sb.from('leaderboard_fun').insert({category,record_key:PLAYER_ID,display_name:nickname,value,level_id:levelId||0,created_at:nowIso,updated_at:nowIso});
+    else if(!onlyIfGreater||value>Number(existing.value||0)) await sb.from('leaderboard_fun').update({display_name:nickname,value,level_id:levelId||existing.level_id||0,updated_at:nowIso}).eq('id',existing.id);
+  }catch(e){}
+}
+async function bumpIrrelevantTotal(){
+  if(!sb) return; const nickname=getSavedNickname(); if(!nickname) return;
+  try{
+    const {data:existing}=await sb.from('leaderboard_fun').select('*').eq('category','most_irrelevant').eq('record_key',PLAYER_ID).maybeSingle();
+    const nowIso=new Date().toISOString();
+    if(!existing) await sb.from('leaderboard_fun').insert({category:'most_irrelevant',record_key:PLAYER_ID,display_name:nickname,value:1,level_id:0,created_at:nowIso,updated_at:nowIso});
+    else await sb.from('leaderboard_fun').update({display_name:nickname,value:Number(existing.value||0)+1,updated_at:nowIso}).eq('id',existing.id);
+  }catch(e){}
+}
+async function recordSoloFunLeaderboards(levelId,durationMs,questionCount){
+  if(!sb||isMetaLevel(levelId)) return; const nickname=getSavedNickname(); if(!nickname) return;
+  await upsertFunRecord('most_questions',questionCount,levelId,true);
+  await upsertFunRecord('longest_time',Math.min(durationMs,30*24*60*60*1000),levelId,true);
+}
+
+/* 排行榜页面 */
+const boardState={mode:'solo',levelId:1};
+const boardLevelSelect=document.getElementById('boardLevelSelect');
+const leaderboardList=document.getElementById('leaderboardList');
+function setBoardTabActive(mode){
+  boardState.mode=mode;
+  ({solo:'boardTabSolo',team:'boardTabTeam',fun:'boardTabFun'}) && ['solo','team','fun'].forEach(m=>{
+    const map={solo:'boardTabSolo',team:'boardTabTeam',fun:'boardTabFun'};
+    const el=document.getElementById(map[m]); if(el) el.classList.toggle('active',m===mode);
+  });
+  boardLevelSelect.style.display=mode==='fun'?'none':'';
+}
+function initLeaderboardControls(){
+  const normal=LEVELS.filter(l=>l.id>=1&&l.id<=20).sort((a,b)=>a.id-b.id);
+  boardLevelSelect.innerHTML=normal.map(l=>`<option value="${l.id}">卷宗 ${l.id} · ${l.title}（${l.difficulty}）</option>`).join('');
+  boardLevelSelect.value='1';
+  boardLevelSelect.addEventListener('change',()=>{boardState.levelId=Number(boardLevelSelect.value)||1;loadLeaderboard();});
+  document.getElementById('boardTabSolo').addEventListener('click',()=>{setBoardTabActive('solo');loadLeaderboard();});
+  document.getElementById('boardTabTeam').addEventListener('click',()=>{setBoardTabActive('team');loadLeaderboard();});
+  document.getElementById('boardTabFun').addEventListener('click',()=>{setBoardTabActive('fun');loadLeaderboard();});
+}
+async function loadLeaderboard(){
+  if(!leaderboardList) return;
+  if(boardState.mode==='fun'){ await loadFunLeaderboards(); return; }
+  leaderboardList.innerHTML='<div class="board-empty">正在翻阅悬赏档案…</div>';
+  if(!sb){leaderboardList.innerHTML='<div class="board-empty">Supabase 未连接，暂时无法读取排行榜。</div>';return;}
+  const {data,error}=await sb.from('leaderboard_best').select('*').eq('mode',boardState.mode).eq('level_id',boardState.levelId).order('duration_ms',{ascending:true}).order('question_count',{ascending:true}).order('created_at',{ascending:true}).limit(50);
+  if(error||!data){leaderboardList.innerHTML='<div class="board-empty">读取排行榜失败：'+escapeHtml(error?error.message:'无数据')+'</div>';return;}
+  if(!data.length){leaderboardList.innerHTML='<div class="board-empty">这一卷还没有最快结案记录，去喝第一碗汤吧。</div>';return;}
+  leaderboardList.innerHTML=data.map((row,idx)=>{
+    const rank=idx+1, topClass=rank===1?' top1':(rank===2?' top2':(rank===3?' top3':''));
+    const dateStr=row.created_at?new Date(row.created_at).toLocaleDateString('zh-CN'):'';
+    const members=Array.isArray(row.members)?row.members:[];
+    const sub=boardState.mode==='team'?`<div class="board-sub">成员：${escapeHtml(members.join('、')||row.display_name)}</div>`:'';
+    return `<div class="board-item${topClass}"><div class="board-rank">#${rank}</div><div class="board-main"><div class="board-title-row"><span class="board-name">${escapeHtml(row.display_name||'未知调查员')}</span><span class="board-time">${formatDuration(row.duration_ms)}</span></div><div class="board-meta">提问 ${Number(row.question_count)||0} 次${dateStr?' · '+dateStr:''}</div>${sub}</div></div>`;
+  }).join('');
+}
+async function loadFunLeaderboards(){
+  leaderboardList.innerHTML='';
+  if(!sb){leaderboardList.innerHTML='<div class="board-empty">Supabase 未连接，暂时无法读取整活榜。</div>';return;}
+  leaderboardList.innerHTML='<div class="board-empty">正在调取整活档案…</div>';
+  const [qRes,iRes,tRes]=await Promise.all([
+    sb.from('leaderboard_fun').select('*').eq('category','most_questions').order('value',{ascending:false}).order('updated_at',{ascending:true}).limit(20),
+    sb.from('leaderboard_fun').select('*').eq('category','most_irrelevant').order('value',{ascending:false}).order('updated_at',{ascending:true}).limit(20),
+    sb.from('leaderboard_fun').select('*').eq('category','longest_time').order('value',{ascending:false}).order('updated_at',{ascending:true}).limit(20)
+  ]);
+  const qList=qRes.data||[], iList=iRes.data||[], tList=tRes.data||[];
+  function renderFunRows(rows,formatter){
+    if(!rows.length) return '<div class="board-empty">这里还空着，快去做第一个整活的人。</div>';
+    return rows.map((row,idx)=>{
+      const rank=idx+1, topClass=rank===1?' top1':(rank===2?' top2':(rank===3?' top3':''));
+      const level=Number(row.level_id)?getLevel(row.level_id):null;
+      const dateStr=row.updated_at?new Date(row.updated_at).toLocaleDateString('zh-CN'):'';
+      return `<div class="board-item${topClass}"><div class="board-rank">#${rank}</div><div class="board-main"><div class="board-title-row"><span class="board-name">${escapeHtml(row.display_name||'未知调查员')}</span><span class="board-time" style="color:#e8a2b0;">${formatter(row)}</span></div><div class="board-meta">${level?'卷宗 '+level.id+' · '+escapeHtml(level.title):'全关卡累计'}${dateStr?' · '+dateStr:''}</div></div></div>`;
+    }).join('');
+  }
+  leaderboardList.innerHTML='<div class="fun-sections">'+
+    `<div class="fun-section"><div class="fun-head"><div><div class="fun-title">十万个为什么榜</div><div class="fun-desc">单题提问次数最多才通关的玩家。</div></div><div class="fun-award">执着奖</div></div>${renderFunRows(qList,r=>'提问 '+Number(r.value||0)+' 次')}</div>`+
+    `<div class="fun-section"><div class="fun-head"><div><div class="fun-title">脑洞黑洞榜</div><div class="fun-desc">累计收到最多“无关”回答的玩家。</div></div><div class="fun-award">脑洞奖</div></div>${renderFunRows(iList,r=>'无关 '+Number(r.value||0)+' 次')}</div>`+
+    `<div class="fun-section"><div class="fun-head"><div><div class="fun-title">死磕到底榜</div><div class="fun-desc">单题耗时最久但最终成功通关的玩家。</div></div><div class="fun-award">毅力奖</div></div>${renderFunRows(tList,r=>formatDuration(r.value))}</div>`+
+  '</div>';
+}
+function startBoardPolling(){ stopBoardPolling(); boardPollTimer=setInterval(()=>{if(document.getElementById('leaderboardView').classList.contains('active'))loadLeaderboard();},5000); }
+function stopBoardPolling(){ if(boardPollTimer){clearInterval(boardPollTimer);boardPollTimer=null;} }
+document.getElementById('btnOpenLeaderboard').addEventListener('click',()=>{boardState.levelId=1;boardLevelSelect.value='1';setBoardTabActive('solo');showView('leaderboard');loadLeaderboard();startBoardPolling();});
+document.getElementById('btnLeaderboardBack').addEventListener('click',()=>{stopBoardPolling();renderLevelSelect();showView('select');});
+
+/* 昵称 */
+const soloNickInput=document.getElementById('soloNicknameInput');
+const soloNickHint=document.getElementById('soloNickHint');
+function initSoloNick(){ const s=getSavedNickname(); if(s){soloNickInput.value=s;soloNickHint.textContent='当前上榜昵称：'+s;} }
+document.getElementById('btnSaveSoloNick').addEventListener('click',()=>{const n=soloNickInput.value.trim();if(!n){soloNickHint.textContent='昵称不能为空，必须先填写。';return;}saveNickname(n);soloNickHint.textContent='已保存上榜昵称：'+n;});
+function ensureSoloNickname(onOk){
+  let name=(soloNickInput.value||getSavedNickname()||'').trim();
+  if(name){saveNickname(name);soloNickInput.value=name;soloNickHint.textContent='当前上榜昵称：'+name;onOk(name);return;}
+  showModal('<h3>请先留下调查员代号</h3><p class="modal-tip">单人榜必须填写昵称，否则其他调查员不知道是谁结的案。</p><input id="modalNickInput" class="modal-input" type="text" maxlength="16" placeholder="例如：侦探阿青" /><div id="modalNickFeedback" class="modal-feedback"></div><div class="modal-actions"><button class="modal-btn" id="modalNickCancel">取消</button><button class="modal-btn primary" id="modalNickOk">保存并开始</button></div>');
+  const input=document.getElementById('modalNickInput'), feedback=document.getElementById('modalNickFeedback');
+  document.getElementById('modalNickCancel').addEventListener('click',closeModal);
+  document.getElementById('modalNickOk').addEventListener('click',()=>{const val=input.value.trim();if(!val){feedback.textContent='昵称不能为空。';return;}saveNickname(val);soloNickInput.value=val;soloNickHint.textContent='当前上榜昵称：'+val;closeModal();onOk(val);});
+  setTimeout(()=>input.focus(),50);
+}
+
+/* 单人模式 */
+let currentLevel=null, gameState=null;
+document.getElementById('btnSingleMode').addEventListener('click',()=>{renderLevelSelect();initSoloNick();showView('select');});
+document.getElementById('btnBackCover').addEventListener('click',()=>showView('cover'));
+document.getElementById('btnResetProgress').addEventListener('click',()=>{progress={unlockedMax:1,completed:{},debugAll:false};persistProgress();renderLevelSelect();});
+document.getElementById('btnDebugAll').addEventListener('click',()=>{progress.debugAll=!progress.debugAll;persistProgress();renderLevelSelect();});
+
+function renderFragmentsAndBanner(){
+  const fragmentList=document.getElementById('fragmentList'), banner=document.getElementById('epilogueBanner');
+  const fragments=[];
+  for(let i=1;i<=20;i++){ if(progress.completed[i]){ const lvl=getLevel(i); if(lvl&&lvl.fragment) fragments.push(lvl.fragment); } }
+  if(progress.completed[0]) fragments.push(getLevel(0).fragment);
+  if(progress.completed[100]) fragments.push(getLevel(100).fragment);
+  fragmentList.innerHTML=fragments.length?fragments.map(f=>`<div class="fragment-item">${escapeHtml(f)}</div>`).join(''):'<div class="fragment-empty">尚未收集到残页。通关任意卷宗后，会在这里留下隐藏线索。</div>';
+  if(progress.completed[0]&&progress.completed[100]){ banner.style.display='block'; banner.innerHTML='第一季与第二季均已封存。1～20 卷与两个第 0 号终章仍可随时重审、组队与刷新排行榜。'; }
+  else if(progress.completed[0]){ banner.style.display='block'; banner.innerHTML='第一季已封存，第二季双溪仁华校已解锁（第 11 关起）。'; }
+  else if(firstSeasonDone()){ banner.style.display='block'; banner.innerHTML='十卷残页已集齐。第 0 号卷宗 · 第一季隐藏终章已解锁。'; }
+  else { banner.style.display='none'; }
+}
+function createLevelCard(level,extraClass){
+  const unlocked=isLevelUnlocked(level.id), completed=!!progress.completed[level.id];
+  const card=document.createElement('button'); card.type='button';
+  card.className='level-card'+(unlocked?'':' locked')+(extraClass?' '+extraClass:'');
+  const label=level.id===0?'隐藏终章 · 第 0 号卷宗':(level.id===100?'隐藏终章 · 第 0 号卷宗第二版':('卷宗 '+level.id+' · '+level.title));
+  card.innerHTML=
+    (unlocked?'':'<div class="lock-badge">⛓ 封锁</div>')+
+    `<div class="level-diff ${level.diffClass}">${level.id===0||level.id===100?'终章':'危险等级 · '+level.difficulty}</div>`+
+    `<div class="level-name">${label}</div>`+
+    `<div class="level-summary">${escapeHtml(level.summary)}</div>`+
+    `<div class="level-status-row"><span>${unlocked?(completed?'已封存/可重审':'可开启推理'):(level.id===0?'需通关 1～10':level.id===100?'需通关 11～20':level.id===11?'需通关第一季终章':'未解锁 · 先结案上一卷')}</span>${completed?'<span class="done-badge '+((level.id===0||level.id===100)?'meta-badge':'')+'">'+(isMetaLevel(level.id)?'已封存':'已结案')+'</span>':'<span>悬而未决</span>'}</div>`;
+  card.addEventListener('click',()=>{
+    if(!isLevelUnlocked(level.id)){
+      showModal('<h3>卷宗已被封锁</h3><p class="modal-tip">尚未满足解锁条件；测试可点右上角「测试全开」。</p><div class="modal-actions"><button class="modal-btn primary" id="modalCloseBtn">知道了</button></div>');
+      document.getElementById('modalCloseBtn').addEventListener('click',closeModal); return;
+    }
+    ensureSoloNickname(nickname=>enterSingleLevel(level.id,nickname));
+  });
+  return card;
+}
+function renderLevelSelect(){
+  levelGrid.innerHTML='';
+  const s1=document.createElement('div'); s1.className='season-block';
+  s1.innerHTML='<div class="season-head"><div class="season-title">第一季 · 旧公寓档案</div><div class="season-sub">卷宗 1～10 + 第 0 号卷宗第一版</div></div><div class="level-grid"></div>';
+  const g1=s1.querySelector('.level-grid');
+  [1,2,3,4,5,6,7,8,9,10].forEach(id=>g1.appendChild(createLevelCard(getLevel(id))));
+  g1.appendChild(createLevelCard(getLevel(0),'meta-card'));
+  levelGrid.appendChild(s1);
+
+  const s2=document.createElement('div'); s2.className='season-block';
+  s2.innerHTML='<div class="season-head"><div class="season-title">第二季 · 双溪仁华校档案</div><div class="season-sub">卷宗 11～20 + 第 0 号卷宗第二版</div></div><div class="level-grid"></div>';
+  const g2=s2.querySelector('.level-grid');
+  [11,12,13,14,15,16,17,18,19,20].forEach(id=>g2.appendChild(createLevelCard(getLevel(id))));
+  g2.appendChild(createLevelCard(getLevel(100),'meta-card'));
+  levelGrid.appendChild(s2);
+
+  document.getElementById('btnDebugAll').textContent=progress.debugAll?'关闭测试全开':'测试全开';
+  renderFragmentsAndBanner();
+}
+function enterSingleLevel(levelId,nickname){
+  const level=getLevel(levelId); currentLevel=level;
+  gameState={askedCount:0,irrelevantCount:0,askedNormSet:new Set(),lastAnswerMap:{},finished:false,revealed:false,startTime:Date.now(),nickname:nickname||getSavedNickname()};
+  document.getElementById('soupTag').textContent=(isMetaLevel(levelId)?'隐藏终章 · ':'卷宗悬疑 · ')+level.difficulty;
+  document.getElementById('gameLevelTitle').textContent=level.title;
+  document.getElementById('gameSoupText').textContent=level.soup;
+  const input=document.getElementById('questionInput'), askBtn=document.getElementById('btnAsk');
+  input.value='';input.disabled=false;askBtn.disabled=false;
+  renderQuickQuestions(level);renderSingleProgress();resetSingleChat();showView('game');
+}
+function resetSingleChat(){ document.getElementById('chatStream').innerHTML=''; appendSingleHost('卷宗已开启，汤面已经端上来了。你可以开始提问。',true); }
+function appendSingleHost(text,neutral){const stream=document.getElementById('chatStream'),wrap=document.createElement('div');wrap.className='msg';wrap.innerHTML='<div class="msg-sender">主持人</div><div class="msg-text host-text'+(neutral?' neutral':'')+'">'+escapeHtml(text)+'</div>';stream.appendChild(wrap);stream.scrollTop=stream.scrollHeight;}
+function appendSingleUser(text){const stream=document.getElementById('chatStream'),wrap=document.createElement('div');wrap.className='msg';wrap.innerHTML='<div class="msg-sender">你 · 调查员</div><div class="msg-text user-text">'+escapeHtml(text)+'</div>';stream.appendChild(wrap);stream.scrollTop=stream.scrollHeight;}
+function appendSingleSys(text){const stream=document.getElementById('chatStream'),div=document.createElement('div');div.className='sys-msg';div.textContent=text;stream.appendChild(div);stream.scrollTop=stream.scrollHeight;}
+function renderQuickQuestions(level){const row=document.getElementById('quickRow');row.innerHTML='';level.quickQuestions.forEach(q=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-btn';btn.textContent=q;btn.addEventListener('click',()=>askSingleQuestion(q));row.appendChild(btn);});}
+function renderSingleProgress(){
+  if(!currentLevel||!gameState) return;
+  const dots=document.getElementById('progressDots'),label=document.getElementById('progressLabel'),max=currentLevel.maxQuestions;
+  dots.innerHTML='';for(let i=0;i<max;i++){const d=document.createElement('span');d.className='dot'+(i<gameState.askedCount?' active':'');dots.appendChild(d);}
+  label.textContent='已提问 '+gameState.askedCount+' / '+max;
+  const exhausted=gameState.askedCount>=max,input=document.getElementById('questionInput'),askBtn=document.getElementById('btnAsk');
+  input.disabled=exhausted;askBtn.disabled=exhausted;
+  input.placeholder=exhausted?'提问次数已用完，请提交推理或放弃揭晓':'问一个只能用是/不是回答的问题...';
+  document.querySelectorAll('.quick-btn').forEach(b=>b.disabled=exhausted);
+}
+function countIrrelevant(){if(!gameState)return;gameState.irrelevantCount++;bumpIrrelevantTotal();}
+function askSingleQuestion(rawInput){
+  if(!currentLevel||!gameState) return;
+  const raw=String(rawInput||'').trim(), norm=normalizeText(raw), input=document.getElementById('questionInput');
+  if(!norm) return;
+  if(gameState.askedCount>=currentLevel.maxQuestions){appendSingleSys('提问次数已用完，可以在下方线索板提交推理或放弃揭晓。');return;}
+  if(SMALLTALK_RE.test(norm)){appendSingleSys('请提出与本题汤面相关的封闭式问题（只答：是 / 不是 / 无关）。');input.value='';return;}
+  if(isComplexOrHypothetical(raw)){appendSingleSys('这是一段复合描述或假设。请拆成一个具体事实的封闭式问题，例如“X和Y有关吗？”。本次不计次数。');input.value='';return;}
+  if(gameState.askedNormSet.has(norm)){const prev=gameState.lastAnswerMap[norm];appendSingleSys('这个问题已经问过啦，换一个吧。'+(prev?'（答案不变：'+prev+'）':''));input.value='';return;}
+  const result=matchRule(currentLevel,raw);
+  if(!result.matched){
+    if(!QUESTION_HINT_RE.test(norm)){appendSingleSys('请提出封闭式问题（是 / 不是 / 无关）。本次不计次数。');input.value='';return;}
+    gameState.lastAnswerMap[norm]='无关';gameState.askedNormSet.add(norm);gameState.askedCount++;countIrrelevant();
+    appendSingleUser(raw);appendSingleHost('无关。',false);input.value='';renderSingleProgress();return;
+  }
+  gameState.lastAnswerMap[norm]=result.answer;gameState.askedNormSet.add(norm);gameState.askedCount++;
+  if(result.answer==='无关') countIrrelevant();
+  appendSingleUser(raw);appendSingleHost(result.answer+'。',false);input.value='';renderSingleProgress();
+}
+document.getElementById('btnAsk').addEventListener('click',()=>askSingleQuestion(document.getElementById('questionInput').value));
+document.getElementById('questionInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();askSingleQuestion(e.target.value);}});
+
+function openSingleSolveModal(){
+  if(!currentLevel) return;
+  const isMeta=isMetaLevel(currentLevel.id);
+  showModal('<h3>'+(isMeta?'提交终章推理':'提交结案推理')+'</h3><p class="modal-tip">用自己的话写出完整真相。命中核心线索组达到阈值即可通关；大致意思对即可。</p><textarea id="solveInput" placeholder="写出你认为的完整故事……"></textarea><div id="solveFeedback" class="modal-feedback"></div><div class="modal-actions"><button class="modal-btn" id="solveCancel">取消</button><button class="modal-btn primary" id="solveSubmit">提交判定</button></div>',isMeta);
+  const input=document.getElementById('solveInput'), feedback=document.getElementById('solveFeedback');
+  document.getElementById('solveCancel').addEventListener('click',closeModal);
+  document.getElementById('solveSubmit').addEventListener('click',async()=>{
+    const text=input.value.trim(), res=checkSolve(currentLevel,text);
+    if(res.tooShort){feedback.textContent='推理内容太短了，请写出人物、手法、动机和结果。';return;}
+    if(!res.passed){feedback.textContent='还差一点：命中 '+res.hitCount+' / '+res.total+' 个核心方向。继续提问，或补充关键人物、手法、动机与结果。';return;}
+    const isM=isMetaLevel(currentLevel.id);
+    progress.completed[currentLevel.id]=true;
+    if(currentLevel.id===0) progress.unlockedMax=Math.max(progress.unlockedMax,11);
+    else if(currentLevel.id>=1&&currentLevel.id<10) progress.unlockedMax=Math.max(progress.unlockedMax,currentLevel.id+1);
+    else if(currentLevel.id===10) progress.unlockedMax=Math.max(progress.unlockedMax,10);
+    else if(currentLevel.id>=11&&currentLevel.id<20) progress.unlockedMax=Math.max(progress.unlockedMax,currentLevel.id+1);
+    persistProgress();
+    let extraNote='';
+    if(!gameState.revealed&&!isM){
+      const durationMs=Math.max(1000,Date.now()-gameState.startTime);
+      await recordSoloLeaderboard(currentLevel.id,durationMs,gameState.askedCount);
+      await recordSoloFunLeaderboards(currentLevel.id,durationMs,gameState.askedCount);
+      extraNote='<div class="modal-tip">本局用时 '+formatDuration(durationMs)+'，已写入最快榜与整活榜统计。</div>';
+    }else if(!isM){ extraNote='<div class="modal-warn">本局曾查看汤底，不计入最快榜与整活榜。</div>'; }
+    const fragmentHtml=currentLevel.fragment?'<div class="modal-fragment">'+escapeHtml(currentLevel.fragment)+'</div>':'';
+    let titleText='推理成立 · 结案', statusText='已命中 '+res.hitCount+' / '+res.total+' 个核心线索。';
+    if(currentLevel.id===0){titleText='第一季结案 · 档案封存';statusText='第 0 号卷宗第一版已封存。第二季双溪仁华校已解锁。';}
+    else if(currentLevel.id===100){titleText='第二季结案 · 档案封存';statusText='第 0 号卷宗第二版已封存。1～20 卷仍可自由重审。';}
+    else if(currentLevel.id===10){statusText+=' 第一季十卷已集齐，第 0 号卷宗第一版已解锁。';}
+    else if(currentLevel.id<10){statusText+=' 下一卷宗已解锁。';}
+    else if(currentLevel.id===20){statusText+=' 第二季十卷已集齐，第 0 号卷宗第二版已解锁。';}
+    else if(currentLevel.id>=11&&currentLevel.id<20){statusText+=' 下一卷宗已解锁。';}
+    showModal('<h3>'+titleText+'</h3><div class="modal-success">'+statusText+'</div>'+extraNote+fragmentHtml+'<div class="modal-tip">绝密真相如下：</div><div class="modal-truth">'+escapeHtml(currentLevel.truth)+'</div><div class="modal-actions"><button class="modal-btn primary" id="solvedBackSelect">返回卷宗室</button></div>',isM);
+    document.getElementById('solvedBackSelect').addEventListener('click',()=>{closeModal();renderLevelSelect();showView('select');});
+  });
+  setTimeout(()=>input.focus(),50);
+}
+function openSingleGiveUp(){
+  if(!currentLevel) return;
+  showModal('<h3>放弃并揭晓？</h3><p class="modal-tip">直接查看汤底不会解锁下一关，且本局不会计入最快榜与整活榜。确定现在揭晓吗？</p><div class="modal-actions"><button class="modal-btn" id="giveUpCancel">再想想</button><button class="modal-btn danger" id="giveUpConfirm">确认揭晓</button></div>');
+  document.getElementById('giveUpCancel').addEventListener('click',closeModal);
+  document.getElementById('giveUpConfirm').addEventListener('click',()=>{
+    gameState.revealed=true;
+    const completed=!!progress.completed[currentLevel.id];
+    showModal('<h3>'+escapeHtml(currentLevel.title)+' · 汤底真相</h3><div class="modal-warn">'+(completed?'本关已结案。':'已揭晓汤底，但本关尚未结案，下一关未解锁。')+'</div><div class="modal-truth">'+escapeHtml(currentLevel.truth)+'</div><div class="modal-actions"><button class="modal-btn" id="revealContinue">继续推理</button><button class="modal-btn primary" id="revealBackSelect">返回卷宗室</button></div>',isMetaLevel(currentLevel.id));
+    document.getElementById('revealContinue').addEventListener('click',closeModal);
+    document.getElementById('revealBackSelect').addEventListener('click',()=>{closeModal();renderLevelSelect();showView('select');});
+  });
+}
+document.getElementById('btnOpenSolve').addEventListener('click',openSingleSolveModal);
+document.getElementById('btnGiveUp').addEventListener('click',openSingleGiveUp);
+document.getElementById('btnGiveUpTop').addEventListener('click',openSingleGiveUp);
+document.getElementById('btnBackSelect').addEventListener('click',()=>{renderLevelSelect();showView('select');});
+
+/* ================= 组队模式 ================= */
+const teamState={nickname:getSavedNickname()||defaultNickname(),roomCode:null,room:null,isHost:false,pollTimer:null,lastMsgId:0,lastTruthShown:false,playingInited:false};
+const teamNicknameInput=document.getElementById('teamNicknameInput');
+const teamRoomCodeInput=document.getElementById('teamRoomCodeInput');
+const teamCreateLevelSelect=document.getElementById('teamCreateLevelSelect');
+const teamEntryMsg=document.getElementById('teamEntryMsg');
+function getSelectableTeamLevels(){
+  const list=[];
+  for(let i=1;i<=20;i++) if(isLevelUnlocked(i)||i<=10) list.push(getLevel(i));
+  // 所有1-20都可显示；未解锁0/100只按房主进度
+  const all=[];
+  for(let i=1;i<=20;i++) all.push(getLevel(i));
+  if(isLevelUnlocked(0)) all.push(getLevel(0));
+  if(isLevelUnlocked(100)) all.push(getLevel(100));
+  return all;
+}
+function initTeamEntry(){
+  teamNicknameInput.value=getSavedNickname()||teamState.nickname;
+  const all=getSelectableTeamLevels();
+  teamCreateLevelSelect.innerHTML=all.map(l=>`<option value="${l.id}">${l.id===0?'第 0 号 V1 · ':(l.id===100?'第 0 号 V2 · ':'卷宗 '+l.id+' · ')}${l.title}（${l.difficulty}）</option>`).join('');
+  const lastRoom=localStorage.getItem(LAST_ROOM_KEY);
+  if(lastRoom) teamEntryMsg.textContent='检测到上次密封房间编号：'+lastRoom+'，你可以直接输入它加入。';
+}
+document.getElementById('btnTeamMode').addEventListener('click',()=>{initTeamEntry();showView('teamEntry');});
+document.getElementById('btnTeamBackCover').addEventListener('click',()=>{stopTeamPolling();showView('cover');});
+document.getElementById('btnJoinRoom').addEventListener('click',()=>{
+  document.getElementById('joinCodeRow').style.display='block';
+  document.getElementById('createLevelRow').style.display='none';
+  document.getElementById('btnCreateRoom').textContent='确认加入房间';
+  teamEntryMsg.textContent='输入 6 位房间密令后点击「确认加入房间」。';
+});
+document.getElementById('btnCreateRoom').addEventListener('click',async()=>{
+  const nickname=teamNicknameInput.value.trim()||defaultNickname();saveNickname(nickname);teamState.nickname=nickname;
+  const joining=document.getElementById('joinCodeRow').style.display==='block';
+  if(joining){
+    const code=teamRoomCodeInput.value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(code)){teamEntryMsg.textContent='请输入 6 位字母数字房间密令。';return;}
+    await joinTeamRoom(code);return;
+  }
+  const levelId=Number(teamCreateLevelSelect.value);
+  await createTeamRoom(nickname,isNaN(levelId)?1:levelId);
+});
+async function createTeamRoom(nickname,levelId){
+  if(!sb){teamEntryMsg.textContent='Supabase 未加载成功，无法创建房间。';return;}
+  teamEntryMsg.textContent='正在封锁现场并创建房间…';
+  const code=generateRoomCode();
+  const {error}=await sb.from('rooms').insert({code,level_id:levelId,host_id:PLAYER_ID,host_name:nickname,status:'waiting',players:[{id:PLAYER_ID,name:nickname}],question_count:0,asked_norm:[],truth_revealed:false,completed:false});
+  if(error){teamEntryMsg.textContent='创建失败：'+error.message;return;}
+  localStorage.setItem(LAST_ROOM_KEY,code);teamState.roomCode=code;teamState.isHost=true;
+  await enterTeamLobby(code);
+}
+async function joinTeamRoom(code){
+  if(!sb){teamEntryMsg.textContent='Supabase 未加载成功，无法加入房间。';return;}
+  teamEntryMsg.textContent='正在潜入房间…';
+  const {data,error}=await sb.from('rooms').select('*').eq('code',code).maybeSingle();
+  if(error||!data){teamEntryMsg.textContent='房间不存在或读取失败。';return;}
+  if(data.status==='closed'){teamEntryMsg.textContent='这个房间已经封存关闭了。';return;}
+  const players=Array.isArray(data.players)?data.players.slice():[];
+  const idx=players.findIndex(p=>p.id===PLAYER_ID);
+  if(idx>=0) players[idx].name=teamState.nickname; else players.push({id:PLAYER_ID,name:teamState.nickname});
+  const {error:upErr}=await sb.from('rooms').update({players,updated_at:new Date().toISOString()}).eq('code',code);
+  if(upErr){teamEntryMsg.textContent='加入失败：'+upErr.message;return;}
+  localStorage.setItem(LAST_ROOM_KEY,code);teamState.roomCode=code;teamState.isHost=data.host_id===PLAYER_ID;
+  await enterTeamLobby(code);
+}
+function generateRoomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];return code;}
+async function enterTeamLobby(code){teamState.roomCode=code;teamState.lastTruthShown=false;teamState.playingInited=false;showView('teamLobby');await refreshTeamLobby();startTeamPolling();}
+async function refreshTeamLobby(){
+  if(!sb||!teamState.roomCode) return;
+  const {data,error}=await sb.from('rooms').select('*').eq('code',teamState.roomCode).maybeSingle();
+  if(error||!data){document.getElementById('lobbyPollStatus').textContent='同步失败';return;}
+  teamState.room=data;teamState.isHost=data.host_id===PLAYER_ID;
+  document.getElementById('lobbyPollStatus').textContent='已同步';
+  if(data.status==='closed'){
+    stopTeamPolling();
+    showModal('<h3>房间已封存</h3><p class="modal-tip">房主关闭了这个房间。</p><div class="modal-actions"><button class="modal-btn primary" id="roomClosedOk">返回封面</button></div>');
+    document.getElementById('roomClosedOk').addEventListener('click',()=>{closeModal();showView('cover');});return;
+  }
+  document.getElementById('lobbyRoomCode').textContent=data.code;
+  document.getElementById('lobbyHostInfo').textContent='房主：'+data.host_name+' · 当前状态：'+translateRoomStatus(data.status);
+  renderLobbyPlayers(data.players||[]);
+  renderLobbyLevels(data);
+  if(data.status==='playing'||data.status==='completed'||data.status==='revealed') await enterTeamGameFromRoom();
+}
+function translateRoomStatus(s){return s==='waiting'?'等待集结':s==='playing'?'审讯推理中':s==='revealed'?'真相已揭晓':s==='completed'?'推理已结案':s==='closed'?'已封存':s;}
+function renderLobbyPlayers(players){
+  const box=document.getElementById('lobbyPlayerList');box.innerHTML='';
+  players.forEach(p=>{
+    const isHost=p.id===teamState.room.host_id,isMe=p.id===PLAYER_ID;
+    const div=document.createElement('div');div.className='player-item';
+    div.innerHTML='<span>'+escapeHtml(p.name)+(isMe?'（你）':'')+'</span>'+(isHost?'<span class="player-host">房主 / 主审</span>':'<span></span>');
+    box.appendChild(div);
+  });
+}
+function renderLobbyLevels(room){
+  const box=document.getElementById('lobbyLevelList'),tip=document.getElementById('lobbyLevelTip');box.innerHTML='';
+  const items=[];
+  for(let i=1;i<=20;i++) items.push(getLevel(i));
+  items.push(getLevel(0));items.push(getLevel(100));
+  items.forEach(level=>{
+    const unlockedForHost=level.id===0?isLevelUnlocked(0):(level.id===100?isLevelUnlocked(100):true);
+    const btn=document.createElement('button');btn.type='button';
+    btn.className='team-level-item'+(Number(room.level_id)===Number(level.id)?' selected':'')+((level.id===0||level.id===100)?' meta':'');
+    const prefix=level.id===0?'第 0 号 V1 · ':(level.id===100?'第 0 号 V2 · ':'卷宗 '+level.id+' · ');
+    btn.innerHTML=`<span>${prefix}${escapeHtml(level.title)}</span><span>${unlockedForHost?level.difficulty:'未解锁'}</span>`;
+    btn.disabled=!teamState.isHost||!unlockedForHost;
+    btn.addEventListener('click',async()=>{
+      if(!teamState.isHost||!unlockedForHost) return;
+      await sb.from('rooms').update({level_id:level.id,updated_at:new Date().toISOString()}).eq('code',teamState.roomCode);
+      refreshTeamLobby();
+    });
+    box.appendChild(btn);
+  });
+  tip.textContent=teamState.isHost?'你是房主，可以切换卷宗（含两个第0号终章），然后点击「开始审讯 / 推理」。':'仅房主可以选择卷宗和开启推理。';
+  document.getElementById('lobbyHostActions').style.display=teamState.isHost?'flex':'none';
+  document.getElementById('lobbyGuestTip').style.display=teamState.isHost?'none':'block';
+}
+document.getElementById('btnCopyRoomCode').addEventListener('click',()=>{
+  const code=document.getElementById('lobbyRoomCode').textContent.trim();
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(()=>{document.getElementById('btnCopyRoomCode').textContent='已复制';setTimeout(()=>document.getElementById('btnCopyRoomCode').textContent='复制',1200);});
+});
+document.getElementById('btnStartTeamGame').addEventListener('click',async()=>{
+  if(!teamState.isHost||!teamState.roomCode) return;
+  const nowIso=new Date().toISOString();
+  const {data,error}=await sb.from('rooms').update({status:'playing',started_at:nowIso,completed_at:null,duration_ms:null,updated_at:nowIso}).eq('code',teamState.roomCode).select();
+  if(error){document.getElementById('lobbyLevelTip').textContent='开始失败：'+error.message;return;}
+  if(!data||!data.length){document.getElementById('lobbyLevelTip').textContent='开始失败：更新未生效，请检查房主身份或数据库权限。';return;}
+  refreshTeamLobby();
+});
+document.getElementById('btnCloseRoom').addEventListener('click',async()=>{
+  if(!teamState.isHost||!teamState.roomCode) return;
+  await sb.from('rooms').update({status:'closed',updated_at:new Date().toISOString()}).eq('code',teamState.roomCode);
+  stopTeamPolling();showView('cover');
+});
+document.getElementById('btnLeaveRoomLobby').addEventListener('click',async()=>{await leaveTeamRoom();showView('cover');});
+async function leaveTeamRoom(){
+  stopTeamPolling();
+  if(sb&&teamState.roomCode&&teamState.room){
+    try{
+      const players=Array.isArray(teamState.room.players)?teamState.room.players.filter(p=>p.id!==PLAYER_ID):[];
+      await sb.from('rooms').update({players,updated_at:new Date().toISOString()}).eq('code',teamState.roomCode);
+    }catch(e){}
+  }
+  teamState.roomCode=null;teamState.room=null;
+}
+
+/* 组队游戏 */
+async function enterTeamGameFromRoom(){
+  if(!teamState.room) return;
+  const level=getLevel(teamState.room.level_id), room=teamState.room, isMeta=isMetaLevel(level.id);
+  document.getElementById('teamSoupTag').textContent=(isMeta?'隐藏终章 · ':'卷宗悬疑 · ')+level.difficulty;
+  document.getElementById('teamLevelTitle').textContent=level.title;
+  document.getElementById('teamSoupText').textContent=level.soup;
+  document.getElementById('teamRoomMiniInfo').textContent='密令 '+room.code+' · 你是 '+(teamState.isHost?'房主 / 主审':'调查员')+' · 所有人可提问，系统自动判定';
+  document.getElementById('btnTeamReveal').disabled=!teamState.isHost;
+  document.getElementById('teamBtnGiveUp').disabled=!teamState.isHost;
+  document.getElementById('teamBtnGiveUp').textContent=teamState.isHost?'放弃揭晓':'仅房主可揭晓';
+  renderTeamQuickQuestions(level);showView('teamGame');
+  if(!teamState.playingInited){
+    teamState.playingInited=true;teamState.lastMsgId=0;
+    document.getElementById('teamChatStream').innerHTML='';
+    await loadAllTeamMessages(room.code);
+    appendTeamHostSys('卷宗已开启。所有调查员都可以提问，系统会自动给出判定。');
+  }
+  renderTeamProgress(room,level);
+  await pollTeamMessagesAndRoom();
+}
+function renderTeamQuickQuestions(level){const row=document.getElementById('teamQuickRow');row.innerHTML='';level.quickQuestions.forEach(q=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-btn';btn.textContent=q;btn.addEventListener('click',()=>submitTeamQuestion(q));row.appendChild(btn);});}
+function renderTeamProgress(room,level){
+  const count=Number(room.question_count)||0,dots=document.getElementById('teamProgressDots'),label=document.getElementById('teamProgressLabel');
+  dots.innerHTML='';for(let i=0;i<level.maxQuestions;i++){const d=document.createElement('span');d.className='dot'+(i<count?' active':'');dots.appendChild(d);}
+  label.textContent='已提问 '+count+' / '+level.maxQuestions;
+  const ended=room.status==='completed'||room.status==='revealed'||room.status==='closed',exhausted=count>=level.maxQuestions;
+  const input=document.getElementById('teamQuestionInput'),btn=document.getElementById('teamBtnAsk'),disabled=ended||exhausted;
+  input.disabled=disabled;btn.disabled=disabled;
+  input.placeholder=ended?'本局已揭晓/结案':(exhausted?'提问次数已用完，可提交推理或等待房主揭晓':'问一个只能用是/不是回答的问题...');
+  document.querySelectorAll('#teamQuickRow .quick-btn').forEach(b=>b.disabled=disabled);
+}
+async function loadAllTeamMessages(roomCode){
+  if(!sb) return;
+  const {data,error}=await sb.from('room_messages').select('*').eq('room_code',roomCode).order('id',{ascending:true});
+  if(error||!data) return;
+  data.forEach(msg=>{appendTeamMessageFromRow(msg);if(Number(msg.id)>teamState.lastMsgId)teamState.lastMsgId=Number(msg.id);});
+}
+async function pollTeamMessagesAndRoom(){
+  if(!sb||!teamState.roomCode) return;
+  const {data:room,error:roomErr}=await sb.from('rooms').select('*').eq('code',teamState.roomCode).maybeSingle();
+  if(roomErr||!room){document.getElementById('teamGamePollStatus').textContent='同步失败';return;}
+  teamState.room=room;teamState.isHost=room.host_id===PLAYER_ID;
+  document.getElementById('teamGamePollStatus').textContent='已同步';
+  const level=getLevel(room.level_id);
+  renderTeamProgress(room,level);
+  document.getElementById('btnTeamReveal').disabled=!teamState.isHost;
+  document.getElementById('teamBtnGiveUp').disabled=!teamState.isHost;
+  if(room.status==='closed'){
+    stopTeamPolling();
+    showModal('<h3>房间已封存</h3><p class="modal-tip">房主关闭了房间。</p><div class="modal-actions"><button class="modal-btn primary" id="teamClosedOk">返回封面</button></div>');
+    document.getElementById('teamClosedOk').addEventListener('click',()=>{closeModal();showView('cover');});return;
+  }
+  const {data:msgs,error:msgErr}=await sb.from('room_messages').select('*').eq('room_code',teamState.roomCode).gt('id',teamState.lastMsgId).order('id',{ascending:true});
+  if(!msgErr&&msgs) msgs.forEach(msg=>{appendTeamMessageFromRow(msg);teamState.lastMsgId=Math.max(teamState.lastMsgId,Number(msg.id));});
+  if((room.status==='completed'||room.status==='revealed')&&!teamState.lastTruthShown){teamState.lastTruthShown=true;showTeamTruthModal(room,level);}
+}
+function appendTeamMessageFromRow(msg){
+  if(msg.role==='system'){appendTeamHostSys(msg.text||'');return;}
+  appendTeamUser(msg.sender_name||'调查员',msg.text||'');
+  if(msg.answer) appendTeamHost(msg.answer+'。',false);
+}
+function appendTeamUser(name,text){const stream=document.getElementById('teamChatStream'),wrap=document.createElement('div');wrap.className='msg';wrap.innerHTML='<div class="msg-sender">'+escapeHtml(name)+'</div><div class="msg-text user-text">'+escapeHtml(text)+'</div>';stream.appendChild(wrap);stream.scrollTop=stream.scrollHeight;}
+function appendTeamHost(text,neutral){const stream=document.getElementById('teamChatStream'),wrap=document.createElement('div');wrap.className='msg';wrap.innerHTML='<div class="msg-sender">主持人</div><div class="msg-text host-text'+(neutral?' neutral':'')+'">'+escapeHtml(text)+'</div>';stream.appendChild(wrap);stream.scrollTop=stream.scrollHeight;}
+function appendTeamHostSys(text){const stream=document.getElementById('teamChatStream'),div=document.createElement('div');div.className='sys-msg';div.textContent=text;stream.appendChild(div);stream.scrollTop=stream.scrollHeight;}
+
+async function submitTeamQuestion(rawInput){
+  if(!sb||!teamState.room||!teamState.roomCode) return;
+  const raw=String(rawInput||'').trim(),norm=normalizeText(raw),input=document.getElementById('teamQuestionInput');
+  if(!norm) return;
+  const room=teamState.room,level=getLevel(room.level_id);
+  if(room.status!=='playing'){appendTeamHostSys('本局当前不在推理状态。');return;}
+  if((Number(room.question_count)||0)>=level.maxQuestions){appendTeamHostSys('提问次数已用完，可以提交推理或等待房主揭晓。');return;}
+  if(SMALLTALK_RE.test(norm)){appendTeamHostSys('请提出与本题汤面相关的封闭式问题（只答：是 / 不是 / 无关）。');input.value='';return;}
+  if(isComplexOrHypothetical(raw)){appendTeamHostSys('请拆成一个具体事实的封闭式问题，例如“X和Y有关吗？”。本次不计次数。');input.value='';return;}
+  const {data:freshRoom}=await sb.from('rooms').select('*').eq('code',teamState.roomCode).maybeSingle();
+  if(!freshRoom||freshRoom.status!=='playing') return;
+  const askedNorm=Array.isArray(freshRoom.asked_norm)?freshRoom.asked_norm.slice():[];
+  if(askedNorm.includes(norm)){appendTeamHostSys('这个问题已经问过啦，换一个吧。');input.value='';return;}
+  if((Number(freshRoom.question_count)||0)>=level.maxQuestions){appendTeamHostSys('提问次数已用完。');return;}
+  const result=matchRule(level,raw);let answer='无关';
+  if(result.matched) answer=result.answer;
+  else if(!QUESTION_HINT_RE.test(norm)){appendTeamHostSys('请提出封闭式问题（是 / 不是 / 无关）。本次不计次数。');input.value='';return;}
+  const {data:inserted,error:insErr}=await sb.from('room_messages').insert({room_code:teamState.roomCode,sender_id:PLAYER_ID,sender_name:teamState.nickname,role:'player',text:raw,answer:answer,question_norm:norm}).select().single();
+  if(insErr){appendTeamHostSys('提问发送失败：'+insErr.message);return;}
+  askedNorm.push(norm);const newCount=(Number(freshRoom.question_count)||0)+1;
+  await sb.from('rooms').update({question_count:newCount,asked_norm:askedNorm,updated_at:new Date().toISOString()}).eq('code',teamState.roomCode);
+  if(inserted&&Number(inserted.id)>teamState.lastMsgId){appendTeamMessageFromRow(inserted);teamState.lastMsgId=Number(inserted.id);}
+  input.value='';teamState.room.question_count=newCount;teamState.room.asked_norm=askedNorm;
+  renderTeamProgress(teamState.room,level);
+}
+document.getElementById('teamBtnAsk').addEventListener('click',()=>submitTeamQuestion(document.getElementById('teamQuestionInput').value));
+document.getElementById('teamQuestionInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTeamQuestion(e.target.value);}});
+
+document.getElementById('teamBtnOpenSolve').addEventListener('click',()=>{
+  if(!teamState.room) return;
+  const level=getLevel(teamState.room.level_id);
+  if(teamState.room.status!=='playing'){appendTeamHostSys('本局已经结束或尚未开始。');return;}
+  showModal('<h3>'+(isMetaLevel(level.id)?'提交终章集体推理':'提交集体推理')+'</h3><p class="modal-tip">系统会自动判定。命中核心线索组达到阈值即可为全房间结案并揭晓汤底。</p><textarea id="teamSolveInput" placeholder="写出你认为的完整故事……"></textarea><div id="teamSolveFeedback" class="modal-feedback"></div><div class="modal-actions"><button class="modal-btn" id="teamSolveCancel">取消</button><button class="modal-btn primary" id="teamSolveSubmit">提交判定</button></div>');
+  const input=document.getElementById('teamSolveInput'),feedback=document.getElementById('teamSolveFeedback');
+  document.getElementById('teamSolveCancel').addEventListener('click',closeModal);
+  document.getElementById('teamSolveSubmit').addEventListener('click',async()=>{
+    const text=input.value.trim(),res=checkSolve(level,text);
+    if(res.tooShort){feedback.textContent='推理内容太短，请写出人物、手法、动机和结果。';return;}
+    if(!res.passed){feedback.textContent='还差一点：命中 '+res.hitCount+' / '+res.total+' 个核心方向。';return;}
+    const now=new Date();
+    const startMs=teamState.room.started_at?new Date(teamState.room.started_at).getTime():new Date(teamState.room.created_at||now).getTime();
+    const durationMs=Math.max(1000,now.getTime()-startMs),nowIso=now.toISOString();
+    await sb.from('rooms').update({status:'completed',completed:true,completed_by:teamState.nickname,truth_revealed:true,completed_at:nowIso,duration_ms:durationMs,updated_at:nowIso}).eq('code',teamState.roomCode);
+    await recordTeamLeaderboard(teamState.room,durationMs,Number(teamState.room.question_count)||0);
+    progress.completed[level.id]=true;
+    if(level.id===0) progress.unlockedMax=Math.max(progress.unlockedMax,11);
+    else if(level.id>=1&&level.id<10) progress.unlockedMax=Math.max(progress.unlockedMax,level.id+1);
+    else if(level.id>=11&&level.id<20) progress.unlockedMax=Math.max(progress.unlockedMax,level.id+1);
+    persistProgress();
+    closeModal();pollTeamMessagesAndRoom();
+  });
+  setTimeout(()=>input.focus(),50);
+});
+document.getElementById('btnTeamReveal').addEventListener('click',()=>{if(!teamState.isHost||!teamState.room)return;openTeamGiveUpConfirm();});
+document.getElementById('teamBtnGiveUp').addEventListener('click',()=>{if(!teamState.isHost||!teamState.room)return;openTeamGiveUpConfirm();});
+function openTeamGiveUpConfirm(){
+  if(!teamState.room) return;
+  showModal('<h3>房主强行揭晓汤底？</h3><p class="modal-tip">揭晓后所有房间成员都会看到汤底，本局不能再继续提问，也不会进入最快榜。</p><div class="modal-actions"><button class="modal-btn" id="teamGiveUpCancel">再想想</button><button class="modal-btn danger" id="teamGiveUpConfirm">确认揭晓</button></div>');
+  document.getElementById('teamGiveUpCancel').addEventListener('click',closeModal);
+  document.getElementById('teamGiveUpConfirm').addEventListener('click',async()=>{closeModal();await sb.from('rooms').update({status:'revealed',truth_revealed:true,updated_at:new Date().toISOString()}).eq('code',teamState.roomCode);pollTeamMessagesAndRoom();});
+}
+function showTeamTruthModal(room,level){
+  const completed=room.status==='completed',isMeta=isMetaLevel(level.id);
+  const completedBy=room.completed_by?'（由 '+room.completed_by+' 推理成立）':'';
+  const timeLine=completed&&room.duration_ms&&!isMeta?'<div class="modal-tip">本局用时：'+formatDuration(room.duration_ms)+'，已写入组队最快榜。</div>':'';
+  const fragmentHtml=level.fragment?'<div class="modal-fragment">'+escapeHtml(level.fragment)+'</div>':'';
+  let titleText=escapeHtml(level.title)+' · '+(completed?'推理成立 · 结案':'汤底揭晓');
+  let statusText=completed?'本局已结案'+completedBy:'房主已揭晓汤底（不计入最快榜）';
+  if(level.id===0){titleText=completed?'第一季结案 · 档案封存':'第 0 号卷宗 V1 · 揭晓';statusText=completed?'全房间封存第一季档案。第二季已解锁。'+completedBy:'房主已揭晓第一季终章。';}
+  if(level.id===100){titleText=completed?'第二季结案 · 档案封存':'第 0 号卷宗 V2 · 揭晓';statusText=completed?'全房间封存第二季档案。1～20 卷仍可重审。'+completedBy:'房主已揭晓第二季终章。';}
+  showModal('<h3>'+titleText+'</h3><div class="'+(completed?'modal-success':'modal-warn')+'">'+statusText+'</div>'+timeLine+fragmentHtml+'<div class="modal-truth">'+escapeHtml(level.truth)+'</div><div class="modal-actions"><button class="modal-btn" id="teamTruthStay">留在房间</button><button class="modal-btn primary" id="teamTruthBackCover">返回封面</button></div>',isMeta);
+  document.getElementById('teamTruthStay').addEventListener('click',closeModal);
+  document.getElementById('teamTruthBackCover').addEventListener('click',async()=>{closeModal();await leaveTeamRoom();showView('cover');});
+}
+document.getElementById('btnTeamGameLeave').addEventListener('click',()=>{refreshTeamLobby();showView('teamLobby');});
+function startTeamPolling(){stopTeamPolling();teamState.pollTimer=setInterval(async()=>{if(document.getElementById('teamLobbyView').classList.contains('active')) refreshTeamLobby();else if(document.getElementById('teamGameView').classList.contains('active')) pollTeamMessagesAndRoom();},2500);}
+function stopTeamPolling(){if(teamState.pollTimer){clearInterval(teamState.pollTimer);teamState.pollTimer=null;}}
+
+(async function init(){
+  progress=await syncProgressFromCloud();saveLocalProgress(progress);
+  initSoloNick();initLeaderboardControls();renderLevelSelect();initTeamEntry();
+})();
+})();
+</script>
+</body>
+</html>
